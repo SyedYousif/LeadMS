@@ -1,0 +1,197 @@
+
+<script setup>
+const props = defineProps({
+  modelValue: {
+    type: Object,
+    required: true
+  }
+})
+
+const emit = defineEmits(['update:modelValue'])
+
+function update(field, value) {
+  emit('update:modelValue', {
+    ...props.modelValue,
+    [field]: value
+  })
+}
+</script>
+
+<template>
+  <div class="form-card">
+
+    <h2>Existing Customer</h2>
+
+    <div class="form-grid">
+      <div class="field">
+        <label>Account Number <span>*</span></label>
+        <input
+          :value="modelValue.accountNumber"
+          placeholder="Enter Account Number"
+          @input="update('accountNumber', $event.target.value)"
+        />
+      </div>
+
+      <div class="field">
+        <label>Account Title</label>
+        <input
+          :value="modelValue.accountTitle"
+          placeholder="Account Title"
+          readonly
+        />
+      </div>
+
+      <div class="field full">
+        <label>Customer Name <span>*</span></label>
+        <input
+          :value="modelValue.customerName"
+          placeholder="Enter Customer Name"
+          @input="update('customerName', $event.target.value)"
+        />
+      </div>
+    </div>
+
+    <h2>Depositor Contact Details</h2>
+
+    <div class="form-grid">
+      <div class="field">
+        <label>Contact Number <span>*</span></label>
+        <input
+          :value="modelValue.contactNumber"
+          placeholder="Enter Contact Number"
+          @input="update('contactNumber', $event.target.value)"
+        />
+      </div>
+
+      <div class="field">
+        <label>Email</label>
+        <input
+          type="email"
+          :value="modelValue.email"
+          placeholder="Enter Email"
+          @input="update('email', $event.target.value)"
+        />
+      </div>
+
+      <div class="field">
+        <label>Current Address</label>
+        <input
+          :value="modelValue.currentAddress"
+          placeholder="Enter Current Address"
+          @input="update('currentAddress', $event.target.value)"
+        />
+      </div>
+
+      <div class="field">
+        <label>Current City</label>
+        <select
+          :value="modelValue.currentCity"
+          @change="update('currentCity', $event.target.value)"
+        >
+          <option value="">Select City</option>
+          <option>Karachi</option>
+          <option>Lahore</option>
+          <option>Islamabad</option>
+          <option>Rawalpindi</option>
+          <option>Faisalabad</option>
+          <option>Multan</option>
+          <option>Hyderabad</option>
+          <option>Peshawar</option>
+          <option>Quetta</option>
+        </select>
+      </div>
+    </div>
+
+    <VisitDetails
+      :model-value="modelValue"
+      @update:model-value="emit('update:modelValue', $event)"
+    />
+
+  </div>
+</template>
+
+<script>
+import VisitDetails from './VisitDetails.vue'
+export default {
+  components: { VisitDetails }
+}
+</script>
+
+<style scoped>
+.form-card {
+  background: white;
+  border: 1px solid #e5e9ef;
+  border-radius: 8px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+h2 {
+  font-size: 16px;
+  margin: 0 0 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #edf0f4;
+  color: #263548;
+}
+
+h2:not(:first-child) {
+  margin-top: 28px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 28px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #39485a;
+}
+
+.field label span {
+  color: #d94848;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d8dee7;
+  border-radius: 5px;
+  padding: 11px 12px;
+  font-size: 13px;
+  background: white;
+}
+
+.field input:focus,
+.field select:focus {
+  outline: none;
+  border-color: #477eae;
+}
+
+.field input[readonly] {
+  background: #edf0f4;
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 700px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .full {
+    grid-column: auto;
+  }
+}
+</style>
