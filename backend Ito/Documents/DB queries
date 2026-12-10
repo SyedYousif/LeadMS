@@ -1,0 +1,60 @@
+----- Update the commission for agents who have processed orders with an advance amount greater than a certain threshold. ------
+
+UPDATE
+	AGENTS
+SET
+	COMMISSION = COMMISSION * 1.1
+WHERE
+	AGENT_CODE IN (
+	SELECT
+		DISTINCT o.AGENT_CODE
+	FROM
+		ORDERS o
+	WHERE
+		o.ADVANCE_AMOUNT > 600 );
+		
+
+----- Update Simple Commision ------
+		
+UPDATE
+	AGENTS
+SET
+	COMMISSION = 15.5
+WHERE
+	AGENT_CODE = 'A001';
+	
+	
+----- Retrieve information about orders along with the corresponding customer and agent details -----
+	
+SELECT
+    o.ORD_NUM,
+    o.ORD_AMOUNT,
+    o.ADVANCE_AMOUNT,
+    o.ORD_DATE,
+    c.CUST_CODE,
+    c.CUST_NAME,
+    c.CUST_CITY,
+    c.WORKING_AREA AS CUST_WORKING_AREA,
+    c.CUST_COUNTRY,
+    c.GRADE,
+    c.OPENING_AMT,
+    c.RECEIVE_AMT,
+    c.PAYMENT_AMT,
+    c.OUTSTANDING_AMT,
+    c.PHONE_NO AS CUST_PHONE_NO,
+    a.AGENT_CODE,
+    a.AGENT_NAME,
+    a.WORKING_AREA AS AGENT_WORKING_AREA,
+    a.COMMISSION,
+    a.PHONE_NO AS AGENT_PHONE_NO,
+    a.COUNTRY AS AGENT_COUNTRY,
+    o.ORD_DESCRIPTION
+FROM
+    ORDERS o
+JOIN
+    CUSTOMER c ON o.CUST_CODE = c.CUST_CODE
+JOIN
+    AGENTS a ON o.AGENT_CODE = a.AGENT_CODE
+WHERE
+    o.ORD_DATE >= '2008-07-20'
+   AND o.ORD_DATE <= '2008-09-16';			

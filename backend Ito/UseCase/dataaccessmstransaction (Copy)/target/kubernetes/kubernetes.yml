@@ -1,0 +1,104 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    app.quarkus.io/build-timestamp: 2026-11-24 - 06:40:34 +0000
+    prometheus.io/scrape: "true"
+    prometheus.io/path: /q/metrics
+    prometheus.io/port: "8082"
+    prometheus.io/scheme: http
+  labels:
+    app.kubernetes.io/name: dataaccessmstransaction
+    app.kubernetes.io/version: 1.0.0-SNAPSHOT
+  name: dataaccessmstransaction
+spec:
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8082
+  selector:
+    app.kubernetes.io/name: dataaccessmstransaction
+    app.kubernetes.io/version: 1.0.0-SNAPSHOT
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    app.quarkus.io/build-timestamp: 2026-11-24 - 06:40:34 +0000
+    prometheus.io/scrape: "true"
+    prometheus.io/path: /q/metrics
+    prometheus.io/port: "8082"
+    prometheus.io/scheme: http
+  labels:
+    app.kubernetes.io/version: 1.0.0-SNAPSHOT
+    app.kubernetes.io/name: dataaccessmstransaction
+  name: dataaccessmstransaction
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/version: 1.0.0-SNAPSHOT
+      app.kubernetes.io/name: dataaccessmstransaction
+  template:
+    metadata:
+      annotations:
+        app.quarkus.io/build-timestamp: 2026-11-24 - 06:40:34 +0000
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /q/metrics
+        prometheus.io/port: "8082"
+        prometheus.io/scheme: http
+      labels:
+        app.kubernetes.io/version: 1.0.0-SNAPSHOT
+        app.kubernetes.io/name: dataaccessmstransaction
+    spec:
+      containers:
+        - env:
+            - name: KUBERNETES_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: CCARD_DATABASE_IP
+              value: 10.90.95.78
+            - name: PO_DATABASE_IP
+              value: 10.90.95.76
+            - name: BOX2_DATABASE_IP
+              value: 10.90.95.39
+            - name: DATAACCESS_MS_ACCOUNTIBANDETAIL_PORT
+              value: "8080"
+            - name: OBS_DATABASE_IP
+              value: 10.90.95.77
+            - name: BOX3_DATABASE_IP
+              value: 10.90.95.40
+            - name: CPU_DATABASE_IP
+              value: 10.90.95.42
+            - name: BOX4_DATABASE_IP
+              value: 10.90.95.41
+          image: bahl/dataaccessmstransaction:1.0.0-SNAPSHOT
+          imagePullPolicy: Always
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /q/health/live
+              port: 8082
+              scheme: HTTP
+            initialDelaySeconds: 0
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 10
+          name: dataaccessmstransaction
+          ports:
+            - containerPort: 8082
+              name: http
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /q/health/ready
+              port: 8082
+              scheme: HTTP
+            initialDelaySeconds: 0
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 10

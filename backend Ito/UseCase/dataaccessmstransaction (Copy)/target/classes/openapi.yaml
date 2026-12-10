@@ -1,0 +1,84 @@
+---
+openapi: 3.0.3
+info:
+  title: dataaccess-ms-accountIBANDetail
+  description: AccountDetails API to return Account Number & Status
+  termsOfService: Teresol Proprioty Rights Reserved
+  contact:
+    name: Example API Support
+    url: http://teresol.com/contact
+    email: techsupport@teresol.com
+  version: 1.0.0
+paths:
+  /dataaccess-ms-accountIBANDetail/damsAccountIBANDetail:
+    get:
+      tags:
+      - Main Resource
+      parameters:
+      - name: IBAN
+        in: query
+        required: true
+        schema:
+          pattern: \S
+          type: string
+          nullable: false
+      - name: brn_cd
+        in: query
+        required: true
+        schema:
+          pattern: \S
+          type: string
+          nullable: false
+      - name: currencyCode
+        in: query
+        required: true
+        schema:
+          pattern: \S
+          type: string
+          nullable: false
+      - name: response
+        in: query
+        required: true
+        schema:
+          minLength: 1
+          type: string
+          nullable: false
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GetAccountIBANDetailResponseDto'
+components:
+  schemas:
+    GetAccountIBANDetailResponseDto:
+      type: object
+      properties:
+        accountTitle:
+          type: string
+        branchCode:
+          format: int32
+          type: integer
+        customerNumber:
+          format: int32
+          type: integer
+        accountType:
+          format: int32
+          type: integer
+        runNumber:
+          format: int32
+          type: integer
+        checkDigit:
+          format: int32
+          type: integer
+        iban:
+          type: string
+        errorCode:
+          type: string
+        errorMessage:
+          type: string
+        mBoolean:
+          type: boolean
