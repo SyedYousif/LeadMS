@@ -2,10 +2,16 @@
   <div class="dashboard-content">
     <div class="page-heading">
       <div>
-        <h1>{{ configObject.isBranch ? 'Branch Dashboard' : 'Help Desk Dashboard' }}</h1>
+        <h1>
+          {{
+            configObject.isBranch ? "Branch Dashboard" : "Help Desk Dashboard"
+          }}
+        </h1>
         <p>{{ configObject.subtitle }}</p>
       </div>
-      <span class="role-label">{{ configObject.isBranch ? 'Branch User' : 'Help Desk' }}</span>
+      <span class="role-label">{{
+        configObject.isBranch ? "Branch User" : "Help Desk"
+      }}</span>
     </div>
 
     <section class="stats-grid">
@@ -23,7 +29,10 @@
       <section class="date-search">
         <label for="activity-date">Search Activities</label>
         <input id="activity-date" v-model="selectedDate" type="date" />
-        <button type="button" @click="$emit('SearchButton-onClick', selectedDate)">
+        <button
+          type="button"
+          @click="$emit('SearchButton-onClick', selectedDate)"
+        >
           {{ configObject.SearchButton.label }}
         </button>
       </section>
@@ -50,66 +59,157 @@
 </template>
 
 <script>
-import { reactive, ref } from 'vue'
-import StatCard from '../../components/dashboard/StatCard.vue'
-import LeadSourceChart from '../../components/dashboard/LeadSourceChart.vue'
-import LeadStatusChart from '../../components/dashboard/LeadStatusChart.vue'
-import ActivityPanel from '../../components/dashboard/ActivityPanel.vue'
+import { reactive, ref } from "vue";
+import StatCard from "../../components/dashboard/StatCard.vue";
+import LeadSourceChart from "../../components/dashboard/LeadSourceChart.vue";
+import LeadStatusChart from "../../components/dashboard/LeadStatusChart.vue";
+import ActivityPanel from "../../components/dashboard/ActivityPanel.vue";
 
 export default {
-  name: 'MegaSetDashboard',
+  name: "MegaSetDashboard",
   components: {
     StatCard,
     LeadSourceChart,
     LeadStatusChart,
-    ActivityPanel
+    ActivityPanel,
   },
   props: {
     configObj: {
       type: Object,
-      required: true
-      default: () => ({ componentProps: {} })
-    }
+      required: true,
+      default: () => ({ componentProps: {} }),
+    },
   },
-  emits: ['SearchButton-onClick'],
+  emits: ["SearchButton-onClick"],
   setup(props) {
-    const suppliedConfig = props.configObj || {}
+    const suppliedConfig = props.configObj || {};
 
-   const configObject = reactive(suppliedConfig.componentProps || suppliedConfig || {})
-    const selectedDate = ref(configObject.selectedDate || new Date().toISOString().slice(0, 10))
-    const searchMessage = ref('')
+    const configObject = reactive(
+      suppliedConfig.componentProps || suppliedConfig || {},
+    );
+    const selectedDate = ref(
+      configObject.selectedDate || new Date().toISOString().slice(0, 10),
+    );
+    const searchMessage = ref("");
 
     return {
       configObject,
       selectedDate,
-      searchMessage
-    }
-  }
-}
+      searchMessage,
+    };
+  },
+};
 </script>
 
 <style scoped>
-.dashboard-content { max-width: 1700px; margin: 0 auto; }
-.page-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
-.page-heading h1 { color: #26394f; font-size: 22px; }
-.page-heading p { color: #8795a5; font-size: 12px; margin-top: 6px; }
-.role-label { background: #e5edf5; color: #315f88; border-radius: 20px; padding: 8px 14px; font-size: 11px; font-weight: 600; }
-.stats-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 13px; margin-bottom: 22px; }
-.date-search { display: flex; align-items: center; gap: 13px; background: white; padding: 18px; border: 1px solid #e6ebf1; border-radius: 8px; margin-bottom: 18px; }
-.date-search label { color: #42566c; font-size: 12px; font-weight: 600; }
-.date-search input { padding: 9px; border: 1px solid #dce3eb; border-radius: 5px; color: #42566c; }
-.date-search button { padding: 9px 20px; background: #294966; color: white; border: none; border-radius: 5px; cursor: pointer; }
-.search-message { font-size: 11px; color: #39836b; margin-bottom: 12px; }
-.activity-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; margin-bottom: 22px; }
-.chart-section { margin-bottom: 22px; }
-.status-section { width: min(100%, 650px); }
-.dashboard-footer { text-align: center; padding: 25px 0 5px; color: #98a5b4; font-size: 10px; }
-@media (max-width: 1200px) { .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 800px) { .activity-grid { grid-template-columns: 1fr; } }
+.dashboard-content {
+  max-width: 1700px;
+  margin: 0 auto;
+}
+.page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+}
+.page-heading h1 {
+  color: #26394f;
+  font-size: 22px;
+}
+.page-heading p {
+  color: #8795a5;
+  font-size: 12px;
+  margin-top: 6px;
+}
+.role-label {
+  background: #e5edf5;
+  color: #315f88;
+  border-radius: 20px;
+  padding: 8px 14px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 13px;
+  margin-bottom: 22px;
+}
+.date-search {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  background: white;
+  padding: 18px;
+  border: 1px solid #e6ebf1;
+  border-radius: 8px;
+  margin-bottom: 18px;
+}
+.date-search label {
+  color: #42566c;
+  font-size: 12px;
+  font-weight: 600;
+}
+.date-search input {
+  padding: 9px;
+  border: 1px solid #dce3eb;
+  border-radius: 5px;
+  color: #42566c;
+}
+.date-search button {
+  padding: 9px 20px;
+  background: #294966;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.search-message {
+  font-size: 11px;
+  color: #39836b;
+  margin-bottom: 12px;
+}
+.activity-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 22px;
+}
+.chart-section {
+  margin-bottom: 22px;
+}
+.status-section {
+  width: min(100%, 650px);
+}
+.dashboard-footer {
+  text-align: center;
+  padding: 25px 0 5px;
+  color: #98a5b4;
+  font-size: 10px;
+}
+@media (max-width: 1200px) {
+  .stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 800px) {
+  .activity-grid {
+    grid-template-columns: 1fr;
+  }
+}
 @media (max-width: 550px) {
-  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .date-search { flex-wrap: wrap; }
-  .date-search input { flex: 1; min-width: 130px; }
-  .page-heading h1 { font-size: 18px; }
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .date-search {
+    flex-wrap: wrap;
+  }
+  .date-search input {
+    flex: 1;
+    min-width: 130px;
+  }
+  .page-heading h1 {
+    font-size: 18px;
+  }
 }
 </style>

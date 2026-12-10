@@ -1,0 +1,250 @@
+
+<template>
+  <div class="reports-page">
+
+    <div class="page-heading">
+      <h1>{{ configObject.pageTitle || 'View Report' }}</h1>
+      <p>
+        {{ configObject.pageSubtitle ||
+          'Search and review customer leads and their activity status.' }}
+      </p>
+    </div>
+
+    <ReportSearch
+      v-model="filters"
+      :role="role"
+      :branch-code="branchCode"
+      @search="searchReports"
+      @clear="clearSearch"
+    />
+
+    <ReportResults
+      v-if="searchPerformed"
+      :records="results"
+      :role="role"
+    />
+
+  </div>
+</template>
+
+<script>
+import { computed, reactive, ref, onMounted } from 'vue'
+
+import ReportSearch from '../../components/reports/ReportSearch.vue'
+import ReportResults from '../../components/reports/ReportResults.vue'
+import { authService } from '../../services/authService'
+
+const createEmptyFilters = () => ({
+  leadType: '',
+  status: '',
+  leadId: '',
+  contactNumber: '',
+  cnic: '',
+  customer: '',
+  branchCode: '',
+  dateFrom: '',
+  dateTo: ''
+})
+
+export default {
+  name: 'MegaSetViewReport',
+
+  components: {
+    ReportSearch,
+    ReportResults
+  },
+
+  props: {
+    configObj: {
+      type: Object,
+      default: () => ({ componentProps: {} })
+    }
+  },
+
+  setup(props) {
+    const configObject = reactive(
+      props.configObj?.componentProps || {}
+    )
+
+    const currentUser = authService.getCurrentUser() || {}
+
+  const role = computed(() =>
+  configObject.role || currentUser.role
+)
+
+const branchCode = computed(() =>
+  role.value === 'branch'
+    ? String(configObject.branchCode || currentUser.branchCode || '')
+    : ''
+)
+
+    const filters = ref(createEmptyFilters())
+    const allLeads = ref([])
+    const results = ref([])
+    const searchPerformed = ref(false)
+
+    function readStorage(key) {
+      try {
+        return JSON.parse(
+          localStorage.getItem(key) || '[]'
+        )
+      } catch (error) {
+        console.error(`Unable to read ${key}:`, error)
+        return []
+      }
+    }
+
+    function loadLeads() {
+      const customers = readStorage('customerRecords')
+      const activities = readStorage('leadActivities')
+
+      allLeads.value = customers.map((customer, index) => {
+
+        const matchingActivities = activities
+          .filter(activity =>
+            activity.leadId === customer.leadId
+          )
+          .sort((a, b) =>
+            new Date(b.createdAt || 0) -
+            new Date(a.createdAt || 0)
+          )
+
+        const latestActivity = matchingActivities[0] || {}
+
+        return {
+          ...customer,
+          ...latestActivity,
+
+          leadId: customer.leadId ||
+            `LD-${String(index + 1).padStart(4, '0')}`,
+
+          customerName: customer.customerName,
+          leadSource: customer.leadSource,
+          branchCode: customer.branchCode,
+
+          leadStatus:
+            latestActivity.leadStatus ||
+            customer.leadStatus ||
+            customer.status
+        }
+      })
+    }
+
+    onMounted(loadLeads)
+
+    const filteredLeads = computed(() => {
+      const criteria = filters.value
+
+      return allLeads.value.filter(lead => {
+
+        const status = lead.leadStatus || lead.status || ''
+
+        const createdDate = String(
+          lead.createdAt || lead.createdDate || ''
+        ).slice(0, 10)
+
+        const leadTypeMatches =
+          !criteria.leadType ||
+          lead.leadSource === criteria.leadType
+
+        const statusMatches =
+          !criteria.status ||
+          status === criteria.status
+
+        const leadIdMatches =
+          !criteria.leadId ||
+          String(lead.leadId || '').toLowerCase()
+            .includes(criteria.leadId.toLowerCase())
+
+        const contactMatches =
+          !criteria.contactNumber ||
+          String(lead.contactNumber || '')
+            .includes(criteria.contactNumber)
+
+        const cnicMatches =
+          !criteria.cnic ||
+          String(lead.cnic || '').includes(criteria.cnic)
+
+        const customerMatches =
+          !criteria.customer ||
+          String(lead.customerName || '').toLowerCase()
+            .includes(criteria.customer.toLowerCase())
+
+        const branchMatches =
+          role.value === 'branch'
+            ? String(lead.branchCode || '') === branchCode.value
+            : !criteria.branchCode ||
+              String(lead.branchCode || '') === criteria.branchCode
+
+        const fromMatches =
+          !criteria.dateFrom ||
+          (createdDate && createdDate >= criteria.dateFrom)
+
+        const toMatches =
+          !criteria.dateTo ||
+          (createdDate && createdDate <= criteria.dateTo)
+
+        return (
+          leadTypeMatches &&
+          statusMatches &&
+          leadIdMatches &&
+          contactMatches &&
+          cnicMatches &&
+          customerMatches &&
+          branchMatches &&
+          fromMatches &&
+          toMatches
+        )
+      })
+    })
+
+    function searchReports() {
+      loadLeads()
+
+      results.value = filteredLeads.value
+      searchPerformed.value = true
+    }
+
+    function clearSearch() {
+      filters.value = createEmptyFilters()
+      results.value = []
+      searchPerformed.value = false
+    }
+
+    return {
+      configObject,
+      role,
+      branchCode,
+      filters,
+      results,
+      searchPerformed,
+      searchReports,
+      clearSearch
+    }
+  }
+}
+</script>
+
+<style scoped>
+.reports-page {
+  width: 100%;
+  min-width: 0;
+  color: #263548;
+}
+
+.page-heading {
+  margin-bottom: 20px;
+}
+
+.page-heading h1 {
+  font-size: 25px;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.page-heading p {
+  color: #7b8795;
+  font-size: 13px;
+  margin: 0;
+}
+</style>

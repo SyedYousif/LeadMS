@@ -55,8 +55,9 @@ function clearSearch() {
         <label>Status</label>
         <select v-model="criteria.status">
           <option value="">Select</option>
-          <option>Saved</option>
-          <option>Submitted</option>
+          <option>Closed</option>
+          <option>Convert to Client</option>
+          <option>Under Follow up</option>
         </select>
       </div>
 
