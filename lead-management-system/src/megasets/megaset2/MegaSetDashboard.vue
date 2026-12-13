@@ -50,8 +50,12 @@
       <LeadSourceChart :data="configObject.leadSources" />
     </section>
 
-    <section v-if="!configObject.isBranch" class="status-section">
+    <section class="status-section">
       <LeadStatusChart :data="configObject.leadStatuses" />
+    </section>
+
+    <section class="lead-avenue-section">
+      <LeadAvenueBarChart :data="configObject.leadAvenues" />
     </section>
 
     <footer class="dashboard-footer">{{ configObject.footer }}</footer>
@@ -64,6 +68,7 @@ import StatCard from "../../components/dashboard/StatCard.vue";
 import LeadSourceChart from "../../components/dashboard/LeadSourceChart.vue";
 import LeadStatusChart from "../../components/dashboard/LeadStatusChart.vue";
 import ActivityPanel from "../../components/dashboard/ActivityPanel.vue";
+import LeadAvenueBarChart from "../../components/dashboard/LeadAvenueBarChart.vue";
 
 export default {
   name: "MegaSetDashboard",
@@ -72,6 +77,7 @@ export default {
     LeadSourceChart,
     LeadStatusChart,
     ActivityPanel,
+    LeadAvenueBarChart,
   },
   props: {
     configObj: {
@@ -186,6 +192,11 @@ export default {
   padding: 25px 0 5px;
   color: #98a5b4;
   font-size: 10px;
+}
+/* In the dashboard <style scoped> */
+.lead-avenue-section {
+  width: min(100%, 900px);
+  margin-bottom: 22px;
 }
 @media (max-width: 1200px) {
   .stats-grid {

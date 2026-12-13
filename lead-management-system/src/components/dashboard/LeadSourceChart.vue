@@ -1,4 +1,3 @@
-
 <script setup>
 defineProps({
   title: String,
@@ -6,9 +5,9 @@ defineProps({
   icon: String,
   accent: {
     type: String,
-    default: '#315f88'
-  }
-})
+    default: "#315f88",
+  },
+});
 </script>
 
 <template>
@@ -34,7 +33,7 @@ defineProps({
   justify-content: space-between;
   align-items: center;
   min-width: 0;
-  box-shadow: 0 2px 7px rgba(24,39,58,.04);
+  box-shadow: 0 2px 7px rgba(24, 39, 58, 0.04);
 }
 
 .stat-info h2 {

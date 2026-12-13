@@ -1,89 +1,89 @@
-
 <script setup>
-import { computed } from 'vue'
+import { computed } from "vue";
 
 const props = defineProps({
   modelValue: {
     type: Object,
-    required: true
+    required: true,
   },
   role: {
     type: String,
-    required: true
+    required: true,
   },
   branchCode: {
     type: String,
-    default: ''
-  }
-})
+    default: "",
+  },
+});
 
-const emit = defineEmits(['update:modelValue', 'search', 'clear'])
+const emit = defineEmits(["update:modelValue", "search", "clear"]);
 
 const branches = [
-  { value: '001', label: '001 - Main Branch' },
-  { value: '002', label: '002 - Gulberg Branch' },
-  { value: '003', label: '003 - DHA Branch' }
-]
+  { value: "001", label: "001 - Main Branch" },
+  { value: "002", label: "002 - Gulberg Branch" },
+  { value: "003", label: "003 - DHA Branch" },
+];
 
 function update(field, value) {
-  emit('update:modelValue', {
+  emit("update:modelValue", {
     ...props.modelValue,
-    [field]: value
-  })
+    [field]: value,
+  });
 }
 
 function localDate(date) {
-  const offset = date.getTimezoneOffset() * 60000
-  return new Date(date.getTime() - offset)
-    .toISOString()
-    .slice(0, 10)
+  const offset = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 10);
 }
 
-const today = computed(() => localDate(new Date()))
+const today = computed(() => localDate(new Date()));
 
 const maxDateTo = computed(() => {
-  if (props.modelValue.status === 'Under Follow Up') {
-    const limit = new Date()
-    limit.setDate(limit.getDate() + 30)
-    return localDate(limit)
+  if (props.modelValue.status === "Under Follow Up") {
+    const limit = new Date();
+    limit.setDate(limit.getDate() + 30);
+    return localDate(limit);
   }
 
-  return today.value
-})
+  return today.value;
+});
 
 const minDateTo = computed(() => {
-  if (!props.modelValue.dateFrom) return ''
+  if (!props.modelValue.dateFrom) return "";
 
-  const date = new Date(`${props.modelValue.dateFrom}T00:00:00`)
-  date.setDate(date.getDate() + 1)
+  const date = new Date(`${props.modelValue.dateFrom}T00:00:00`);
+  date.setDate(date.getDate() + 1);
 
-  return localDate(date)
-})
+  return localDate(date);
+});
 
 function validateAndSearch() {
-  const filters = props.modelValue
+  const filters = props.modelValue;
 
   if (filters.dateFrom && filters.dateFrom > today.value) {
-    window.alert('Future Date is not Allowed.')
-    return
+    window.alert("Future Date is not Allowed.");
+    return;
   }
 
-  if (filters.dateFrom && filters.dateTo &&
-      filters.dateTo <= filters.dateFrom) {
-    window.alert('Date To must be after Date From.')
-    return
+  if (
+    filters.dateFrom &&
+    filters.dateTo &&
+    filters.dateTo <= filters.dateFrom
+  ) {
+    window.alert("Date To must be after Date From.");
+    return;
   }
 
   if (filters.dateTo && filters.dateTo > maxDateTo.value) {
-    if (filters.status === 'Under Follow Up') {
-      window.alert('Select only 30 days limit!')
+    if (filters.status === "Under Follow Up") {
+      window.alert("Select only 30 days limit!");
     } else {
-      window.alert('Future Date is not Allowed.')
+      window.alert("Future Date is not Allowed.");
     }
-    return
+    return;
   }
 
-  emit('search')
+  emit("search");
 }
 </script>
 
@@ -105,7 +105,7 @@ function validateAndSearch() {
       </div>
 
       <div class="field">
-        <label>Status</label>
+        <label><span>*</span>Status</label>
         <select
           :value="modelValue.status"
           @change="update('status', $event.target.value)"
@@ -168,26 +168,22 @@ function validateAndSearch() {
           </option>
         </select>
 
+        <input v-else :value="branchCode || 'Not assigned'" disabled />
+      </div>
+
+      <div class="field">
+        <label><span>*</span>Date From</label>
         <input
-          v-else
-          :value="branchCode || 'Not assigned'"
-          disabled
+          type="date"
+          :min="minDateTo"
+          :max="maxDateTo"
+          :value="modelValue.dateFrom"
+          @input="update('dateFrom', $event.target.value)"
         />
       </div>
 
       <div class="field">
-        <label>Date From</label>
-        <input
-  type="date"
-  :min="minDateTo"
-  :max="maxDateTo"
-  :value="modelValue.dateTo"
-  @input="update('dateTo', $event.target.value)"
-/>
-      </div>
-
-      <div class="field">
-        <label>Date To</label>
+        <label><span>*</span>Date To</label>
         <input
           type="date"
           :min="minDateTo"
@@ -199,9 +195,7 @@ function validateAndSearch() {
     </div>
 
     <div class="search-actions">
-      <button type="button" @click="validateAndSearch">
-        Search
-      </button>
+      <button type="button" @click="validateAndSearch">Search</button>
       <button type="button" class="clear-btn" @click="$emit('clear')">
         Clear
       </button>

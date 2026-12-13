@@ -1,58 +1,240 @@
-
 <script setup>
-defineProps({
+import { computed } from "vue";
+
+const props = defineProps({
   records: {
     type: Array,
-    default: () => []
+    default: () => [],
   },
   role: {
     type: String,
-    required: true
-  }
-})
+    required: true,
+  },
+});
+
+/* ---------- helpers ---------- */
 
 function value(record, ...keys) {
   for (const key of keys) {
-    if (record[key] !== undefined && record[key] !== null && record[key] !== '') {
-      return record[key]
+    if (
+      record[key] !== undefined &&
+      record[key] !== null &&
+      record[key] !== ""
+    ) {
+      return record[key];
     }
   }
-  return '-'
+  return "-";
 }
 
-function formatDate(value) {
-  if (!value || value === '-') return '-'
+function formatDate(raw) {
+  if (!raw || raw === "-") return "-";
 
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return raw;
 
-  return date.toLocaleDateString()
+  return date.toLocaleDateString();
 }
+
+function dateTime(record, dateKeys, timeKey) {
+  const date = formatDate(value(record, ...dateKeys));
+  const time = value(record, timeKey);
+  return time !== "-" ? `${date} ${time}` : date;
+}
+
+function leadTypeName(record) {
+  if (record.leadSource === "existing") return "Existing Customer";
+  if (record.leadSource === "self") return "Self Generated";
+  return value(record, "leadTypeName");
+}
+
+/* ---------- column definitions ---------- */
+/* Each column is defined once. Headers and cells both come from this map,
+   so they can't drift out of sync. */
+
+const COLUMNS = {
+  leadId: { label: "Lead ID", cell: (r) => value(r, "leadId", "id") },
+  createdAt: {
+    label: "Created Date",
+    cell: (r) => formatDate(value(r, "createdAt", "createdDate")),
+  },
+  leadTypeName: { label: "Lead Type Name", cell: leadTypeName },
+  initiatorBranchCode: {
+    label: "Initiator Branch Code",
+    cell: (r) => value(r, "initiatorBranchCode"),
+  },
+  customerName: {
+    label: "Customer Name",
+    cell: (r) => value(r, "customerName"),
+  },
+  contactNumber: {
+    label: "Contact Number",
+    cell: (r) => value(r, "contactNumber"),
+  },
+  leadType: { label: "Lead Type", cell: (r) => value(r, "leadType") },
+  leadStatus: {
+    label: "Lead Status",
+    cell: (r) => value(r, "leadStatus", "status"),
+  },
+  status: { label: "Status", cell: (r) => value(r, "leadStatus", "status") },
+  convertClientAccountNumber: {
+    label: "Convert Client Account Number",
+    cell: (r) => value(r, "convertClientAccountNumber"),
+  },
+  accountNumber: {
+    label: "Account Number",
+    cell: (r) => value(r, "accountNumber"),
+  },
+  accountTitle: {
+    label: "Account Title",
+    cell: (r) => value(r, "accountTitle"),
+  },
+  email: { label: "Email", cell: (r) => value(r, "email") },
+  businessType: {
+    label: "Type of Business",
+    cell: (r) => value(r, "businessType"),
+  },
+  industrySector: {
+    label: "Industry Sector",
+    cell: (r) => value(r, "industrySector"),
+  },
+  customerCategory: {
+    label: "Customer Category",
+    cell: (r) => value(r, "customerCategory"),
+  },
+  visitPurpose: {
+    label: "Visit Purpose",
+    cell: (r) => value(r, "visitPurpose"),
+  },
+  visitingPersons: {
+    label: "Person(s) Visiting From Bank",
+    cell: (r) => value(r, "personsVisitingFromBank", "bankVisitors"),
+  },
+  visitDateTime: {
+    label: "Date & Time of Visit",
+    cell: (r) => dateTime(r, ["visitDate"], "visitTime"),
+  },
+  assignZone: {
+    label: "Assign Zone",
+    cell: (r) => value(r, "assignZone", "assign"),
+  },
+  assignBranchCode: {
+    label: "Assign Branch Code",
+    cell: (r) => value(r, "assignedBranchCode", "branchCode"),
+  },
+  createdBy: { label: "Created By", cell: (r) => value(r, "createdBy") },
+  currentBanking: {
+    label: "Customer Currently Banking With",
+    cell: (r) => value(r, "currentlyBankingWith", "customerBankingWith"),
+  },
+  natureOfFacilities: {
+    label: "Nature of Facilities With Other Banks",
+    cell: (r) => value(r, "natureOfFacilities", "otherBankFacilities"),
+  },
+  premisesAddress: {
+    label: "Address of Premises Visited",
+    cell: (r) => value(r, "premisesAddress", "addressOfPremisesVisited"),
+  },
+  customerClassification: {
+    label: "Customer Classification",
+    cell: (r) => value(r, "customerClassification"),
+  },
+  nextVisitDepartment: {
+    label: "Next Visit- Assigned Department",
+    cell: (r) =>
+      value(r, "nextFollowUpDepartment", "nextVisitAssignedDepartment"),
+  },
+  nextVisitOfficial: {
+    label: "Next Visit Assigned Department Official Name(s)",
+    cell: (r) =>
+      value(
+        r,
+        "nextFollowUpDepartmentOfficial",
+        "nextVisitAssignedDepartmentOfficial",
+      ),
+  },
+};
+
+/* Column order per role. Keys must exist in COLUMNS. */
+const BRANCH_COLUMNS = [
+  "leadId",
+  "createdAt",
+  "leadTypeName",
+  "customerName",
+  "status",
+  "accountNumber",
+  "accountTitle",
+  "businessType",
+  "industrySector",
+  "customerCategory",
+  "visitPurpose",
+  "visitingPersons",
+  "visitDateTime",
+  "currentBanking",
+  "natureOfFacilities",
+  "premisesAddress",
+  "customerClassification",
+  "nextVisitDepartment",
+  "nextVisitOfficial",
+];
+
+const OTHER_COLUMNS = [
+  "initiatorBranchCode",
+  "customerName",
+  "contactNumber",
+  "leadType",
+  "leadStatus",
+  "convertClientAccountNumber",
+  "accountNumber",
+  "accountTitle",
+  "email",
+  "businessType",
+  "industrySector",
+  "customerCategory",
+  "visitPurpose",
+  "visitingPersons",
+  "visitDateTime",
+  "assignZone",
+  "assignBranchCode",
+  "createdBy",
+  "createdAt",
+];
+
+const columns = computed(() =>
+  (props.role === "branch" ? BRANCH_COLUMNS : OTHER_COLUMNS).map((key) => ({
+    key,
+    ...COLUMNS[key],
+  })),
+);
+
+/* ---------- downloads ---------- */
 
 function downloadExcel() {
   // CSV opens directly in Excel.
-  const rows = document.querySelectorAll('.report-table tr')
+  const rows = document.querySelectorAll(".report-table tr");
 
-  const csv = Array.from(rows).map(row =>
-    Array.from(row.querySelectorAll('th, td'))
-      .map(cell => `"${cell.innerText.replace(/"/g, '""')}"`)
-      .join(',')
-  ).join('\n')
+  const csv = Array.from(rows)
+    .map((row) =>
+      Array.from(row.querySelectorAll("th, td"))
+        .map((cell) => `"${cell.innerText.replace(/"/g, '""')}"`)
+        .join(","),
+    )
+    .join("\n");
 
-  const blob = new Blob(['\uFEFF' + csv], {
-    type: 'text/csv;charset=utf-8;'
-  })
+  const blob = new Blob(["\uFEFF" + csv], {
+    type: "text/csv;charset=utf-8;",
+  });
 
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'Lead_Report.csv'
-  link.click()
-  URL.revokeObjectURL(url)
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "Lead_Report.csv";
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 function downloadPdf() {
-  window.print()
+  window.print();
 }
 </script>
 
@@ -67,81 +249,19 @@ function downloadPdf() {
       <table class="report-table">
         <thead>
           <tr>
-            <th>Lead ID</th>
-            <th>Created Date</th>
-            <th>Lead Type Name</th>
-            <th>Customer Name</th>
-            <th>Status</th>
-            <th>Account Number</th>
-            <th>Type of Business</th>
-            <th>Industry Sector</th>
-            <th>Customer Category</th>
-            <th>Visit Purpose</th>
-            <th>Person(s) Visiting From Bank</th>
-            <th>Date &amp; Time of Visit</th>
-            <th>Customer Currently Banking With</th>
-            <th>Nature of Facilities With Other Banks</th>
-            <th>Address of Premises Visited</th>
-            <th>Customer Classification</th>
-            <th>Next Visit</th>
-
-            <template v-if="role === 'branch'">
-              <th>Next Visit Assigned Department Official</th>
-            </template>
-
-            <template v-else>
-              <th>Assigned Department Official</th>
-              <th>Assigned Branch Code</th>
-              <th>Created By</th>
-            </template>
+            <th v-for="col in columns" :key="col.key">{{ col.label }}</th>
           </tr>
         </thead>
 
         <tbody>
           <tr v-for="(record, index) in records" :key="record.leadId || index">
-            <td>{{ value(record, 'leadId', 'id') }}</td>
-            <td>{{ formatDate(value(record, 'createdAt', 'createdDate')) }}</td>
-            <td>
-              {{ record.leadSource === 'existing'
-                ? 'Existing Customer'
-                : record.leadSource === 'self'
-                  ? 'Self Generated'
-                  : value(record, 'leadTypeName') }}
+            <td v-for="col in columns" :key="col.key">
+              {{ col.cell(record) }}
             </td>
-            <td>{{ value(record, 'customerName') }}</td>
-            <td>{{ value(record, 'leadStatus', 'status') }}</td>
-            <td>{{ value(record, 'accountNumber') }}</td>
-            <td>{{ value(record, 'businessType') }}</td>
-            <td>{{ value(record, 'industrySector') }}</td>
-            <td>{{ value(record, 'customerCategory') }}</td>
-            <td>{{ value(record, 'visitPurpose') }}</td>
-            <td>{{ value(record, 'personsVisitingFromBank', 'bankVisitors') }}</td>
-            <td>
-              {{ value(record, 'visitDate') }}
-              {{ value(record, 'visitTime') !== '-' ? value(record, 'visitTime') : '' }}
-            </td>
-            <td>{{ value(record, 'currentlyBankingWith', 'customerBankingWith') }}</td>
-            <td>{{ value(record, 'natureOfFacilities', 'otherBankFacilities') }}</td>
-            <td>{{ value(record, 'premisesAddress', 'addressOfPremisesVisited') }}</td>
-            <td>{{ value(record, 'customerClassification') }}</td>
-            <td>
-              {{ value(record, 'nextFollowUpDate', 'nextVisit') }}
-              {{ value(record, 'nextFollowUpTime') !== '-' ? value(record, 'nextFollowUpTime') : '' }}
-            </td>
-
-            <template v-if="role === 'branch'">
-              <td>{{ value(record, 'nextVisitAssignedOfficial', 'assignedDepartmentOfficial') }}</td>
-            </template>
-
-            <template v-else>
-              <td>{{ value(record, 'assignedDepartmentOfficial', 'assignedTo') }}</td>
-              <td>{{ value(record, 'assignedBranchCode', 'branchCode') }}</td>
-              <td>{{ value(record, 'createdBy') }}</td>
-            </template>
           </tr>
 
           <tr v-if="records.length === 0">
-            <td :colspan="role === 'branch' ? 18 : 20" class="empty-row">
+            <td :colspan="columns.length" class="empty-row">
               No records found. Please search using the criteria above.
             </td>
           </tr>
@@ -150,12 +270,8 @@ function downloadPdf() {
     </div>
 
     <div class="download-actions">
-      <button type="button" @click="downloadExcel">
-        Download Excel
-      </button>
-      <button type="button" @click="downloadPdf">
-        Download PDF
-      </button>
+      <button type="button" @click="downloadExcel">Download Excel</button>
+      <button type="button" @click="downloadPdf">Download PDF</button>
     </div>
   </section>
 </template>
