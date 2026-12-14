@@ -39,4 +39,13 @@ public class MainResource {
       return loginResponseDTOS;
     }
   }
+
+  @POST
+  @Path("/branch-user-dashboard")
+  @Consumes(MediaType.APPLICATION_JSON)
+  @Produces(MediaType.APPLICATION_JSON)
+  public branchUserDashboardResponseDTO getBranchUserDashboard(
+    @Valid branchUserDashboardRequestDTO request) throws Exception {
+    return mainService.getBranchUserDashboard(request);
+  }
 }
