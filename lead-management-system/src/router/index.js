@@ -24,7 +24,38 @@ const routes = [
           configObj: {
             isBranch: true,
             subtitle: "Branch activity overview",
-            stats: [],
+            stats: [
+              { title: "Total Generated Leads", value: 30, icon: "▣", accent: "#315f88" },
+              {
+                title: "Total Assign Leads",
+                value: 15,
+                icon: "☏",
+                accent: "#4d789b",
+                route: { branch: "create-activity"},
+              },
+              { title: "Closed Leads", value: 4, icon: "☑", accent: "#39836b" },
+              {
+                title: "Convert To Client",
+                value: 3,
+                icon: "✓",
+                accent: "#39836b",
+                route: { branch: "view-report"},
+              },
+              {
+                title: "Under Follow Up",
+                value: 1,
+                icon: "☏",
+                accent: "#c18a3d",
+                route: { branch: "create-activity" },
+              },
+              {
+                title: "New Leads",
+                value: 7,
+                icon: "☏",
+                accent: "#4d789b",
+                route: { branch: "view-report" },
+              },
+            ],
             calls: [],
             emails: [],
             visits: [],
@@ -44,7 +75,38 @@ const routes = [
           configObj: {
             isBranch: false,
             subtitle: "Help desk overview",
-            stats: [],
+            stats: [
+          { title: "Total Generated Leads", value: 30, icon: "▣", accent: "#315f88" },
+          {
+            title: "Total Assign Leads",
+            value: 15,
+            icon: "☏",
+            accent: "#4d789b",
+            route: { helpdesk: "view-report" },
+          },
+          { title: "Closed Leads", value: 4, icon: "☑", accent: "#39836b" },
+          {
+            title: "Convert To Client",
+            value: 3,
+            icon: "✓",
+            accent: "#39836b",
+            route: { helpdesk: "view-report" },
+          },
+          {
+            title: "Under Follow Up",
+            value: 1,
+            icon: "☏",
+            accent: "#c18a3d",
+            route: { helpdesk: "view-report" },
+          },
+          {
+            title: "New Leads",
+            value: 7,
+            icon: "☏",
+            accent: "#4d789b",
+            route: { helpdesk: "view-report" },
+          },
+        ],
             leadSources: [],
             leadStatuses: [],
             footer: "",
@@ -60,23 +122,23 @@ const routes = [
         meta: { role: "branch" },
       },
       {
-  path: 'branch/create-activity',
-  name: 'CreateActivity',
-  component: () => import('../megasets/megaset4/MegaSetCreateActivity.vue'),
-  meta: { role: 'branch' }
-},
-{
-  path: 'branch/view-report',
-  name: 'BranchViewReport',
-  component: () => import('../views/branch/ViewReport.vue'),
-  meta: { role: 'branch' }
-},
-{
-  path: 'helpdesk/view-report',
-  name: 'HelpDeskViewReport',
-  component: () => import('../views/helpdesk/ViewReport.vue'),
-  meta: { role: 'helpdesk' }
-}
+        path: "branch/create-activity",
+        name: "CreateActivity",
+        component: () => import("../megasets/megaset4/MegaSetCreateActivity.vue"),
+        meta: { role: "branch" }
+      },
+      {
+        path: "branch/view-report",
+        name: "BranchViewReport",
+        component: () => import("../views/branch/ViewReport.vue"),
+        meta: { role: "branch" }
+      },
+      {
+        path: "helpdesk/view-report",
+        name: "HelpDeskViewReport",
+        component: () => import("../views/helpdesk/ViewReport.vue"),
+        meta: { role: "helpdesk" }
+      }
     ],
   },
 ];
@@ -86,31 +148,31 @@ const router = createRouter({
   routes,
 });
 
-router.beforeEach((to, from, next) => {
+router.beforeEach((to, from) => {
   const token = sessionStorage.getItem("authToken");
   const user = JSON.parse(sessionStorage.getItem("currentUser") || "null");
 
   if (to.meta.requiresAuth && (!token || !user)) {
-    return next("/");
+    return "/";
   }
 
   if (to.meta.role && user?.role !== to.meta.role) {
-    return next(
+    return (
       user?.role === "branch"
         ? "/branch/dashboard"
         : user?.role === "helpdesk"
           ? "/helpdesk/dashboard"
-          : "/",
+          : "/"
     );
   }
 
   if (to.path === "/" && token && user) {
-    return next(
-      user.role === "branch" ? "/branch/dashboard" : "/helpdesk/dashboard",
+    return(
+      user.role === "branch" ? "/branch/dashboard" : "/helpdesk/dashboard"
     );
   }
 
-  next();
+ return;
 });
 
 export default router;

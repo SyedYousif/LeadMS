@@ -2,37 +2,43 @@
   <div class="dashboard-content">
     <div class="page-heading">
       <div>
-        <h1>
-          {{
-            configObject.isBranch ? "Branch Dashboard" : "Help Desk Dashboard"
-          }}
-        </h1>
+        <h1>{{ configObject.isBranch ? "Branch Dashboard" : "Help Desk Dashboard" }}</h1>
         <p>{{ configObject.subtitle }}</p>
       </div>
-      <span class="role-label">{{
-        configObject.isBranch ? "Branch User" : "Help Desk"
-      }}</span>
+      <span class="role-label">{{ configObject.isBranch ? "Branch User" : "Help Desk" }}</span>
     </div>
 
-    <section class="stats-grid">
+ <section class="stats-grid">
+  <template v-for="stat in configObject.stats" :key="stat.title">
+    <div
+      v-if="resolveTarget(stat)"
+      class="stat-link"
+      @click="$router.push(resolveTarget(stat))"
+    >
       <StatCard
-        v-for="stat in configObject.stats"
-        :key="stat.title"
         :title="stat.title"
         :value="stat.value"
         :icon="stat.icon"
         :accent="stat.accent"
+        linked
       />
-    </section>
+    </div>
+
+    <StatCard
+      v-else
+      :title="stat.title"
+      :value="stat.value"
+      :icon="stat.icon"
+      :accent="stat.accent"
+    />
+  </template>
+</section>
 
     <template v-if="configObject.isBranch">
       <section class="date-search">
         <label for="activity-date">Search Activities</label>
         <input id="activity-date" v-model="selectedDate" type="date" />
-        <button
-          type="button"
-          @click="$emit('SearchButton-onClick', selectedDate)"
-        >
+        <button type="button" @click="$emit('SearchButton-onClick', selectedDate)">
           {{ configObject.SearchButton.label }}
         </button>
       </section>
@@ -46,16 +52,12 @@
       </section>
     </template>
 
-    <section class="chart-section">
-      <LeadSourceChart :data="configObject.leadSources" />
+    <section class="lead-avenue-section">
+      <LeadAvenueBarChart :data="configObject.leadAvenues" />
     </section>
 
     <section class="status-section">
       <LeadStatusChart :data="configObject.leadStatuses" />
-    </section>
-
-    <section class="lead-avenue-section">
-      <LeadAvenueBarChart :data="configObject.leadAvenues" />
     </section>
 
     <footer class="dashboard-footer">{{ configObject.footer }}</footer>
@@ -65,7 +67,6 @@
 <script>
 import { reactive, ref } from "vue";
 import StatCard from "../../components/dashboard/StatCard.vue";
-import LeadSourceChart from "../../components/dashboard/LeadSourceChart.vue";
 import LeadStatusChart from "../../components/dashboard/LeadStatusChart.vue";
 import ActivityPanel from "../../components/dashboard/ActivityPanel.vue";
 import LeadAvenueBarChart from "../../components/dashboard/LeadAvenueBarChart.vue";
@@ -74,7 +75,6 @@ export default {
   name: "MegaSetDashboard",
   components: {
     StatCard,
-    LeadSourceChart,
     LeadStatusChart,
     ActivityPanel,
     LeadAvenueBarChart,
@@ -97,11 +97,17 @@ export default {
       configObject.selectedDate || new Date().toISOString().slice(0, 10),
     );
     const searchMessage = ref("");
+ const resolveTarget = (stat) => {
+    const roleKey = configObject.isBranch ? "branch" : "helpdesk";
+    return stat.route?.[roleKey] ?? null;
+  };
+   
 
     return {
       configObject,
       selectedDate,
       searchMessage,
+      resolveTarget,
     };
   },
 };
@@ -135,12 +141,24 @@ export default {
   font-size: 11px;
   font-weight: 600;
 }
+
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 13px;
   margin-bottom: 22px;
 }
+.stat-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 8px;
+  transition: transform 0.15s;
+}
+.stat-link:hover {
+  transform: translateY(-1px);
+}
+
 .date-search {
   display: flex;
   align-items: center;
@@ -181,11 +199,12 @@ export default {
   gap: 15px;
   margin-bottom: 22px;
 }
-.chart-section {
-  margin-bottom: 22px;
-}
 .status-section {
   width: min(100%, 650px);
+}
+.lead-avenue-section {
+  width: min(100%, 900px);
+  margin-bottom: 22px;
 }
 .dashboard-footer {
   text-align: center;
@@ -193,11 +212,7 @@ export default {
   color: #98a5b4;
   font-size: 10px;
 }
-/* In the dashboard <style scoped> */
-.lead-avenue-section {
-  width: min(100%, 900px);
-  margin-bottom: 22px;
-}
+
 @media (max-width: 1200px) {
   .stats-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));

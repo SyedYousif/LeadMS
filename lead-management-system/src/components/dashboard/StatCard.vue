@@ -1,4 +1,3 @@
-
 <script setup>
 defineProps({
   title: String,
@@ -7,6 +6,10 @@ defineProps({
   accent: {
     type: String,
     default: '#315f88'
+  },
+  linked: {
+    type: Boolean,
+    default: false
   }
 })
 </script>
@@ -14,7 +17,7 @@ defineProps({
 <template>
   <div class="stat-card">
     <div class="stat-info">
-      <h2>{{ value }}</h2>
+      <h2 :class="{ linked }">{{ value }}</h2>
       <p>{{ title }}</p>
     </div>
 
@@ -41,6 +44,11 @@ defineProps({
   font-size: 27px;
   font-weight: 700;
   color: #26394f;
+}
+
+.stat-info h2.linked {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .stat-info p {
