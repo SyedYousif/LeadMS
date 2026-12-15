@@ -106,4 +106,22 @@ public class branchUserDashboardQuery {
         return queryMapObj;
     }
 
+    public static Map<String, String> getGraphEmployeeQry(branchUserDashboardRequestDTO branchUserDashboardRequestDTO) {
+        Map<String,String> queryMapObj = new HashMap<>();
+         String query = """
+            SELECT COUNT(LEAD_ID) FROM LMS.LEADS l JOIN LMS.BRANCHES b ON l.BRANCH_ID = b.BRANCH_ID WHERE b.BRANCH_CODE = ? AND l.LEAD_AVENUE_ID = 2;
+            """;
+        queryMapObj.put("queryString",query);
+        return queryMapObj;
+    }
+
+     public static Map<String, String> getGraphVendorQry(branchUserDashboardRequestDTO branchUserDashboardRequestDTO) {
+        Map<String,String> queryMapObj = new HashMap<>();
+         String query = """
+            SELECT COUNT(LEAD_ID) FROM LMS.LEADS l JOIN LMS.BRANCHES b ON l.BRANCH_ID = b.BRANCH_ID WHERE b.BRANCH_CODE = ? AND l.LEAD_AVENUE_ID = 8;
+            """;
+        queryMapObj.put("queryString",query);
+        return queryMapObj;
+    }
+
 }

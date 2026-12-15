@@ -7,16 +7,28 @@ import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import java.util.List;
 
-/**
- * DataAccessTransaction Interface is used for the communication between Core API and DA Microservice
- * @version 1.0
- * @brief Interface for communication between Core API and DA Microservice Transaction Details
- */
-@RegisterRestClient(configKey = "login-data-access")
+@RegisterRestClient(configKey = "web-data-access")
 @Path("/")
 public interface da_api {
     @GET
     @Path("/login")
     @Produces(MediaType.APPLICATION_JSON)
     public List<loginResponseDTO> fetchloginInformation(@Valid @BeanParam loginRequestDTO loginRequestDTO);
+
+    @POST
+    @Path("/branch-user-dashboard")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public branchUserDashboardResponseDTO fetchbranchUserDashboardInformation(@Valid branchUserDashboardRequestDTO branchUserDashboardRequestDTO);
+
+    @GET
+    @Path("/helpdesk-user-dashboard")
+    @Produces(MediaType.APPLICATION_JSON)
+    public helpDeskDashboardResponseDTO fetchhelpDeskDashboardInformation();
+
+    @POST
+    @Path("/customer-information")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public customerInfoResponseDTO fetchcustomerInformation(@Valid customerInfoRequestDTO customerInfoRequestDTO);
 }

@@ -9,12 +9,17 @@ import java.time.LocalDateTime;
 
 import org.acme.connection.Datasources;
 import org.acme.database.dashboardQueries.branchUserDashboardQuery;
+import org.acme.database.dashboardQueries.helpDeskDashboardQuery;
 import org.acme.database.loginQueries.loginQuery;
 import org.acme.dtos.branchUserDashboardRequestDTO;
 import org.acme.dtos.branchUserDashboardResponseDTO;
+import org.acme.dtos.helpDeskDashboardResponseDTO;
 import org.acme.dtos.leadActivityDTO;
 import org.acme.dtos.loginRequestDTO;
 import org.acme.dtos.loginResponseDTO;
+import org.acme.database.customerInfoQueries.customerInfoQuery;
+import org.acme.dtos.customerInfoRequestDTO;
+import org.acme.dtos.customerInfoResponseDTO;
 
 import org.acme.util.Utility;
 
@@ -114,6 +119,14 @@ public class MainService {
         getGraphETBCount(request)
     );
 
+    response.setTotalEmployees(
+        getGraphEmployeeCount(request)
+    );
+
+    response.setTotalVendorDistributorLeads(
+        getGraphVendorCount(request)
+    );
+
     // 9. Call Activities
     response.setCallActivities(
         executeActivityQuery(
@@ -173,11 +186,149 @@ public Long getGraphETBCount(
     return executeCountQuery(query, request.getBRANCH_CODE());
 }
 
+public Long getGraphEmployeeCount(
+        branchUserDashboardRequestDTO request) throws Exception {
 
-    
+    String query = branchUserDashboardQuery
+            .getGraphEmployeeQry(request)
+            .get("queryString");
 
-    
-    public <T> List<T> fnExecuteQuery(String query,loginRequestDTO request,Class<T> type) throws Exception {
+    return executeCountQuery(query, request.getBRANCH_CODE());
+}
+
+public Long getGraphVendorCount(
+        branchUserDashboardRequestDTO request) throws Exception {
+
+    String query = branchUserDashboardQuery
+            .getGraphVendorQry(request)
+            .get("queryString");
+
+    return executeCountQuery(query, request.getBRANCH_CODE());
+}
+
+
+
+public helpDeskDashboardResponseDTO getHelpDeskDashboard() throws Exception {
+
+    helpDeskDashboardResponseDTO response =
+            new helpDeskDashboardResponseDTO();
+
+    // 1. Total Generated Leads
+    response.setTotalGeneratedLeads(
+            executeGlobalCountQuery(
+                    helpDeskDashboardQuery
+                            .getTotalGeneratedLeadsQry()
+                            .get("queryString")
+            )
+    );
+
+    // 2. Total Assigned Leads
+    response.setTotalAssignedLeads(
+            executeGlobalCountQuery(
+                    helpDeskDashboardQuery
+                            .getTotalAssignedLeadsQry()
+                            .get("queryString")
+            )
+    );
+
+    // 3. Closed Leads
+    response.setClosedLeads(
+            executeGlobalCountQuery(
+                    helpDeskDashboardQuery
+                            .getClosedLeadsQry()
+                            .get("queryString")
+            )
+    );
+
+    // 4. Converted Leads
+    response.setConvertedLeads(
+            executeGlobalCountQuery(
+                    helpDeskDashboardQuery
+                            .getConvertToClientLeadsQry()
+                            .get("queryString")
+            )
+    );
+
+    // 5. Leads Under Follow Up
+    response.setLeadsUnderFollowUp(
+            executeGlobalCountQuery(
+                    helpDeskDashboardQuery
+                            .getUnderFollowUpLeadsQry()
+                            .get("queryString")
+            )
+    );
+
+    // 6. New Leads
+    response.setNewLeads(
+            executeGlobalCountQuery(
+                    helpDeskDashboardQuery
+                            .getNewLeadsQry()
+                            .get("queryString")
+            )
+    );
+
+    // 7. NTB Leads
+    response.setTotalNTBLeads(
+            executeGlobalCountQuery(
+                    helpDeskDashboardQuery
+                            .getGraphNTBQry()
+                            .get("queryString")
+            )
+    );
+
+    // 8. ETB Leads
+    response.setTotalETBLeads(
+            executeGlobalCountQuery(
+                    helpDeskDashboardQuery
+                            .getGraphETBQry()
+                            .get("queryString")
+            )
+    );
+
+    // 9. Employee-Avenue Leads
+    response.setTotalEmployees(
+            executeGlobalCountQuery(
+                    helpDeskDashboardQuery
+                            .getGraphEmployeeQry()
+                            .get("queryString")
+            )
+    );
+
+    // 10. Vendor/Distributor-Avenue Leads
+    response.setTotalVendorDistributorLeads(
+            executeGlobalCountQuery(
+                    helpDeskDashboardQuery
+                            .getGraphVendorQry()
+                            .get("queryString")
+            )
+    );
+
+    return response;
+}
+
+
+public Long executeGlobalCountQuery(String query) throws Exception {
+
+    try (Connection connection =
+                 datasources.getTieUpConnection();
+
+         PreparedStatement statement =
+                 connection.prepareStatement(query)) {
+
+        try (ResultSet rs = statement.executeQuery()) {
+
+            if (rs.next()) {
+                return rs.getLong(1);
+            }
+
+            return 0L;
+        }
+    }
+}
+
+
+
+public <T> List<T> fnExecuteQuery(String query,loginRequestDTO request,Class<T> type) throws Exception {
 
     List<T> listObj = new ArrayList<>();
 
@@ -280,4 +431,64 @@ if (timestamp != null) {
 
     return result;
     }
+
+
+    public customerInfoResponseDTO insertCustomerInformation(
+            customerInfoRequestDTO request) throws Exception {
+
+        Map<String, String> queryMap =
+                customerInfoQuery.insertCustomerData(request);
+
+        String query = queryMap.get("queryString");
+
+        try (Connection connection = datasources.getTieUpConnection();
+             PreparedStatement statement = connection.prepareStatement(query)) {
+
+            statement.setInt(1, request.getLEAD_ID());
+
+            if (request.getVISIT_DATETIME() != null) {
+                statement.setDate(
+                    2,
+                    java.sql.Date.valueOf(request.getVISIT_DATETIME())
+                );
+            } else {
+                statement.setNull(2, java.sql.Types.DATE);
+            }
+
+            statement.setObject(3, request.getCUSTOMER_TYPE_ID());
+            statement.setObject(4, request.getBUSINESS_TYPE_ID());
+            statement.setObject(5, request.getCUSTOMER_CATEGORY_ID());
+            statement.setObject(6, request.getVISIT_PURPOSE_ID());
+            statement.setObject(7, request.getPERSONS_VISITING_ID());
+            statement.setObject(8, request.getCLASSIFICATION_ID());
+
+            statement.setString(9, request.getINDUSTRY_SECTOR());
+            statement.setString(10, request.getKEY_PERSONS_MET());
+            statement.setString(11, request.getBANKING_WITH());
+            statement.setString(12, request.getOTHER_BANKS_FACILITIES());
+            statement.setString(13, request.getPREMISES_ADDRESS());
+            statement.setString(14, request.getNEXT_VISIT_DEPT());
+            statement.setString(15, request.getNEXT_VISIT_OFFICIALS());
+            statement.setString(16, request.getKEY_SUPPLIER());
+            statement.setString(17, request.getKEY_BUYER());
+            statement.setString(18, request.getVISIT_SUMMARY());
+            statement.setString(19, request.getREFERRAL_NAME());
+            statement.setString(20, request.getREFERRAL_NUMBER());
+
+            int rowsInserted = statement.executeUpdate();
+
+            if (rowsInserted == 0) {
+                throw new Exception("Customer information was not inserted");
+            }
+
+            customerInfoResponseDTO response =
+                    new customerInfoResponseDTO();
+
+            response.setLEAD_ID(request.getLEAD_ID());
+            response.setLEAD_AVENUE_ID(request.getLEAD_AVENUE_ID());
+
+            return response;
+        }   
+    }
+
 }

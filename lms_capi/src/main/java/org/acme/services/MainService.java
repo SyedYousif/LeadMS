@@ -34,10 +34,26 @@ public class MainService {
     @RestClient
     da_api dataaccessApi;
 
+    @Inject 
+    Logger logger;
 
-    /**Method declared to implement core logic on input data and pass through interface object to method */
 
     public List<loginResponseDTO> getLoginDetail(loginRequestDTO loginRequestDTO) {
         return dataaccessApi.fetchloginInformation(loginRequestDTO);
+    }
+
+    public branchUserDashboardResponseDTO getBranchUserDashboard(branchUserDashboardRequestDTO branchUserDashboardRequestDTO) {
+        logger.info("Inside getBranchUserDashboard method of MainService class");
+        return dataaccessApi.fetchbranchUserDashboardInformation(branchUserDashboardRequestDTO);
+    }
+
+    public helpDeskDashboardResponseDTO getHelpDeskDashboard() throws Exception {
+        logger.info("Inside getHelpDeskDashboard method of MainService class");
+        return dataaccessApi.fetchhelpDeskDashboardInformation();
+    }
+
+     public customerInfoResponseDTO getCustomerInformation(customerInfoRequestDTO customerInfoRequestDTO) {
+        logger.info("Inside getCustomerInformation method of MainService class");
+        return dataaccessApi.fetchcustomerInformation(customerInfoRequestDTO);
     }
 }

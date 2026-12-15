@@ -2,7 +2,6 @@ package org.acme.dtos;
 
 import java.util.List;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.ibm.db2.jcc.am.p;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class branchUserDashboardResponseDTO {
@@ -22,6 +21,12 @@ public class branchUserDashboardResponseDTO {
     private Long totalNTBLeads;
 
     private Long totalETBLeads;
+
+    private Long totalEmployees;
+
+    private Long totalVendorDistributorLeads;
+
+
 
     private List<leadActivityDTO> callActivities;
 
@@ -115,5 +120,21 @@ public class branchUserDashboardResponseDTO {
 
     public void setVisitActivities(List<leadActivityDTO> visitActivities) {
         this.visitActivities = visitActivities;
+    }
+
+    public Long getTotalEmployees() {
+        return totalEmployees;
+    }
+
+    public void setTotalEmployees(Long totalEmployees) {
+        this.totalEmployees = totalEmployees;
+    }
+
+    public Long getTotalVendorDistributorLeads() {
+        return totalVendorDistributorLeads;
+    }
+
+    public void setTotalVendorDistributorLeads(Long totalVendorDistributorLeads) {
+        this.totalVendorDistributorLeads = totalVendorDistributorLeads;
     }
 }

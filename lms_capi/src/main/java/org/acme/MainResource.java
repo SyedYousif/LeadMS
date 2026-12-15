@@ -4,22 +4,28 @@ package org.acme;
 import org.acme.dtos.*;
 import org.acme.services.*;
 import org.acme.util.Utility;
+import org.jboss.logging.Logger;
 
 import jakarta.inject.Inject;
+import jakarta.validation.Valid;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import java.util.ArrayList;
 import java.util.List;
 
 
-@Path("/core-api-login/{version}")
+@Path("/core-api")
 //@Authenticated
 public class MainResource{
+
+  private static final Logger logger =Logger.getLogger(MainResource.class);
   @Inject
   Utility utility;
 
   @Inject
   MainService mainService;
+
+
 
   @GET
   @Path("/LoginDetails")
@@ -34,6 +40,32 @@ public class MainResource{
       loginResponseDTOList.add(obj);
       return loginResponseDTOList;
     }
+  }
+
+  @POST
+  @Path("/BranchUserDashboardDetails")
+  @Produces(MediaType.APPLICATION_JSON)
+  @Consumes (MediaType.APPLICATION_JSON)
+  public branchUserDashboardResponseDTO getBranchUserDashboard(@Valid branchUserDashboardRequestDTO branchUserDashboardRequestDTO) {
+    logger.info("Inside getBranchUserDashboard method of MainResource class");
+    return mainService.getBranchUserDashboard(branchUserDashboardRequestDTO);
+  }
+
+  @GET
+  @Path("/HelpDeskDashboardDetails")
+  @Produces(MediaType.APPLICATION_JSON)
+  public helpDeskDashboardResponseDTO getHelpDeskDashboard() throws Exception {
+    logger.info("Inside getHelpDeskDashboard method of MainResource class");
+    return mainService.getHelpDeskDashboard();  
+  }
+
+  @POST
+  @Path("/CustomerInformation")
+  @Produces(MediaType.APPLICATION_JSON)
+  @Consumes (MediaType.APPLICATION_JSON)
+  public customerInfoResponseDTO getCustomerInformation(@Valid customerInfoRequestDTO customerInfoRequestDTO) {
+    logger.info("Inside getCustomerInformation method of MainResource class");
+    return mainService.getCustomerInformation(customerInfoRequestDTO);
   }
 
 }

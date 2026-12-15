@@ -44,8 +44,24 @@ public class MainResource {
   @Path("/branch-user-dashboard")
   @Consumes(MediaType.APPLICATION_JSON)
   @Produces(MediaType.APPLICATION_JSON)
-  public branchUserDashboardResponseDTO getBranchUserDashboard(
-    @Valid branchUserDashboardRequestDTO request) throws Exception {
+  public branchUserDashboardResponseDTO getBranchUserDashboard(@Valid branchUserDashboardRequestDTO request) throws Exception {
     return mainService.getBranchUserDashboard(request);
   }
+
+@GET
+@Path("/helpdesk-user-dashboard")
+@Produces(MediaType.APPLICATION_JSON)
+public helpDeskDashboardResponseDTO getHelpDeskDashboard() throws Exception {
+    return mainService.getHelpDeskDashboard();
+}
+
+@POST
+@Path("/customer-information")
+@Consumes(MediaType.APPLICATION_JSON)
+@Produces(MediaType.APPLICATION_JSON)
+public customerInfoResponseDTO insertCustomerInformation(
+        @Valid customerInfoRequestDTO request) throws Exception {
+
+    return mainService.insertCustomerInformation(request);
+}
 }
