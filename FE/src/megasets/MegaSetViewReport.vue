@@ -9,6 +9,7 @@
           'Search and review customer leads and their activity status.' }}
       </p>
     </div>
+    
 
     <ReportSearch
       v-model="filters"
@@ -18,11 +19,14 @@
       @clear="clearSearch"
     />
 
-    <ReportResults
-      v-if="searchPerformed"
-      :records="results"
-      :role="role"
-    />
+ <ReportResults
+  v-if="searchPerformed"
+  :records="results"
+  :role="role"
+  @download-excel="handleDownloadExcel"
+  @download-pdf="handleDownloadPDF"
+/>
+
 
   </div>
 </template>
@@ -48,7 +52,7 @@ const createEmptyFilters = () => ({
 
 export default {
   name: 'MegaSetViewReport',
-
+  emits: ["download-excel", "download-pdf"],
   components: {
     ReportSearch,
     ReportResults
@@ -61,7 +65,7 @@ export default {
     }
   },
 
-  setup(props) {
+  setup(props, { emit }) {
     const configObject = reactive(
       props.configObj?.componentProps || {}
     )
@@ -197,19 +201,111 @@ const branchCode = computed(() =>
         )
       })
     })
+    function formatLocalDate(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
 
-    function searchReports() {
-      loadLeads()
+  return `${year}-${month}-${day}`;
+}
 
-      results.value = filteredLeads.value
-      searchPerformed.value = true
-    }
+function getDateOffset(days) {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() + days);
+
+  return formatLocalDate(date);
+}
+
+ function searchReports() {
+  const criteria = filters.value;
+
+  const today = getDateOffset(0);
+  const previous30Days = getDateOffset(-30);
+  const next30Days = getDateOffset(30);
+
+  const selectedStatus = String(criteria.status || "")
+    .trim()
+    .toLowerCase();
+
+  const isFollowUp = selectedStatus === "under follow up";
+
+  const { dateFrom, dateTo } = criteria;
+
+  // 1. Date From cannot be older than previous 30 days
+  if (dateFrom && dateFrom < previous30Days) {
+    alert("Select only 30 days limit!");
+    results.value = [];
+    searchPerformed.value = false;
+    return;
+  }
+
+  // 2. Date From cannot be in the future
+  if (dateFrom && dateFrom > today) {
+    alert("Future Date is not Allowed");
+    results.value = [];
+    searchPerformed.value = false;
+    return;
+  }
+
+  // 3. Date To cannot be older than previous 30 days
+  if (dateTo && dateTo < previous30Days) {
+    alert("Select only 30 days limit!");
+    results.value = [];
+    searchPerformed.value = false;
+    return;
+  }
+
+  // 4. Future Date To is allowed only for Under Follow Up
+  if (dateTo && dateTo > today && !isFollowUp) {
+    alert("Future Date is not Allowed");
+    results.value = [];
+    searchPerformed.value = false;
+    return;
+  }
+
+  // 5. Under Follow Up can search maximum next 30 days
+  if (dateTo && isFollowUp && dateTo > next30Days) {
+    alert("Select only 30 days limit!");
+    results.value = [];
+    searchPerformed.value = false;
+    return;
+  }
+
+  // 6. Validate date range
+  if (dateFrom && dateTo && dateFrom > dateTo) {
+    alert("Date From cannot be greater than Date To");
+    results.value = [];
+    searchPerformed.value = false;
+    return;
+  }
+
+  // All validations passed
+  loadLeads();
+
+  results.value = filteredLeads.value;
+  searchPerformed.value = true;
+}
 
     function clearSearch() {
       filters.value = createEmptyFilters()
       results.value = []
       searchPerformed.value = false
+      
     }
+   function handleDownloadExcel() {
+  console.log("STEP 1: Excel button clicked");
+  console.log("STEP 2: Results:", results.value);
+
+  emit("download-excel", results.value);
+}
+
+function handleDownloadPDF() {
+  console.log("STEP 1: PDF button clicked");
+  console.log("STEP 2: Results:", results.value);
+
+  emit("download-pdf", results.value);
+}
 
     return {
       configObject,
@@ -219,7 +315,9 @@ const branchCode = computed(() =>
       results,
       searchPerformed,
       searchReports,
-      clearSearch
+      clearSearch,
+       handleDownloadExcel,
+  handleDownloadPDF
     }
   }
 }

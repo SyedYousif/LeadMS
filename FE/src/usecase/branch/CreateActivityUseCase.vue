@@ -1,12 +1,22 @@
+
 <template>
-  <MegaSetCreateActivity :configObj="config" />
+  <MegaSetCreateActivity
+    :configObj="config"
+    @download="handleDownloadLeadInformation"
+  />
 </template>
 
 <script>
 import MegaSetCreateActivity from "../../megasets/MegaSetCreateActivity.vue";
+import { sendFSMEvent } from "../../services/fsmService.js";
+import { downloadLeadInformation } from "../../services/leadInformationPdf.js";
 
 export default {
-  components: { MegaSetCreateActivity },
+  name: "CreateActivityUseCase",
+
+  components: {
+    MegaSetCreateActivity,
+  },
 
   data() {
     return {
@@ -17,6 +27,29 @@ export default {
         },
       },
     };
+  },
+
+  async mounted() {
+    try {
+      await sendFSMEvent(
+        "createActivity",
+        "SEARCH_LEADS",
+        {}
+      );
+    } catch (error) {
+      console.error("FSM error:", error);
+    }
+  },
+
+  methods: {
+    handleDownloadLeadInformation(lead) {
+      if (!lead) {
+        alert("Please select a lead first.");
+        return;
+      }
+
+      downloadLeadInformation(lead);
+    },
   },
 };
 </script>

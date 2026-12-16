@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from "vue";
-
+const emit = defineEmits(["download-excel", "download-pdf"]);
 const props = defineProps({
   records: {
     type: Array,
@@ -270,8 +270,19 @@ function downloadPdf() {
     </div>
 
     <div class="download-actions">
-      <button type="button" @click="downloadExcel">Download Excel</button>
-      <button type="button" @click="downloadPdf">Download PDF</button>
+ <button
+  type="button"
+  @click="emit('download-excel')"
+>
+  Download Excel
+</button>
+
+<button
+  type="button"
+  @click="emit('download-pdf')"
+>
+  Download PDF
+</button>
     </div>
   </section>
 </template>

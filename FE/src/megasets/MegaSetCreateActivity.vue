@@ -27,10 +27,10 @@
       </div>
 
       <div class="activity-right">
-        <LeadInformation
-          :lead="selectedLead"
-          @download="downloadLead"
-        />
+       <LeadInformation
+  :lead="selectedLead"
+  @download="$emit('download', $event)"
+/>
       </div>
     </div>
 
@@ -75,7 +75,7 @@ const createEmptyActivityForm = () => ({
 
 export default {
   name: 'MegaSetCreateActivity',
-
+emits: ["download"],
   components: {
     LeadSearchFilters,
     LeadResultsTable,

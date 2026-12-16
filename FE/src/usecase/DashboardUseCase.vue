@@ -12,6 +12,12 @@
 <script>
 import MegaSetDashboard from "../megasets/MegaSetDashboard.vue";
 import { dashboardConfigs } from "../config/dashboardConfigs.js";
+import { sendFSMEvent } from "../services/fsmService.js";
+
+await sendFSMEvent(
+    "dashboard",
+    "LOAD_DASHBOARD"
+);
 
 const todayLocal = () => {
   const d = new Date();

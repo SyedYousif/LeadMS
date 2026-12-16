@@ -98,7 +98,7 @@ export default {
       default: () => ({}),
     },
   },
-  emits: ["save", "search", "clear"],
+emits: ["save", "search", "clear", "lead-source-change"],
   setup(props, { emit }) {
     const config = computed(() => {
       const supplied = props.configObj || {};
@@ -123,11 +123,12 @@ export default {
       Object.assign(form, getInitialForm());
     }
 
-    function changeLeadSource() {
-      resetForm();
-      message.value = "";
-    }
+  function changeLeadSource() {
+  resetForm();
+  message.value = "";
 
+  emit("lead-source-change", leadSource.value);
+}
     function clearForm() {
       resetForm();
       selectedBranch.value = "";

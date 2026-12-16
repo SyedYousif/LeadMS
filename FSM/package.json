@@ -1,0 +1,16 @@
+{
+  "name": "fsm",
+  "version": "1.0.0",
+  "description": "This package implements dependency-free finite state machines for the existing LeadMS Vue frontend.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0"
+  }
+}

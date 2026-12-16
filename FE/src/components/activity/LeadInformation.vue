@@ -1,15 +1,17 @@
-
 <script setup>
-defineProps({
+const props = defineProps({
   lead: {
     type: Object,
     required: true
   }
-})
+});
 
-defineEmits(['download'])
+const emit = defineEmits(["download"]);
+
+function handleDownloadLeadInformation() {
+  emit("download", props.lead);
+}
 </script>
-
 <template>
   <section class="information-card">
 
@@ -147,13 +149,13 @@ defineEmits(['download'])
       </div>
     </div>
 
-    <button
-      class="download-btn"
-      @click="$emit('download')"
-    >
-      Download Lead Information
-    </button>
-
+<button
+  type="button"
+  class="download-btn"
+  @click="handleDownloadLeadInformation"
+>
+  Download Lead Information
+</button>
   </section>
 </template>
 

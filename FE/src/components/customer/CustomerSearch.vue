@@ -16,10 +16,16 @@ const results = ref([])
 const searched = ref(false)
 
 function search() {
+  // Immediately show the Search Results section
+  searched.value = true;
+
+  // Clear previous results while searching
+  results.value = [];
+
   emit('search', { ...criteria }, (records) => {
-    results.value = records
-    searched.value = true
-  })
+    results.value = Array.isArray(records) ? records : [];
+    searched.value = true;
+  });
 }
 
 function clearSearch() {
@@ -97,42 +103,44 @@ function clearSearch() {
         Clear
       </button>
     </div>
+  <div v-if="searched" class="results-section">
 
-    <div v-if="searched" class="results-section">
-      <h3>Search Results</h3>
+  <h3>Search Results</h3>
 
-      <p v-if="results.length === 0" class="no-results">
-        No matching customer records found.
-      </p>
+  <p v-if="results.length === 0" class="no-results">
+    No matching customer records found.
+    Please try different search criteria.
+  </p>
 
-      <div v-else class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>Customer Name</th>
-              <th>Contact No.</th>
-              <th>Lead Source</th>
-              <th>Branch</th>
-              <th>Status</th>
-            </tr>
-          </thead>
+  <div v-else class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Customer Name</th>
+          <th>Contact No.</th>
+          <th>Lead Source</th>
+          <th>Branch</th>
+          <th>Status</th>
+        </tr>
+      </thead>
 
-          <tbody>
-            <tr v-for="(record, index) in results" :key="index">
-              <td>{{ record.customerName }}</td>
-              <td>{{ record.contactNumber }}</td>
-              <td>
-                {{ record.leadSource === 'existing'
-                  ? 'Existing Customer'
-                  : 'Self Generated' }}
-              </td>
-              <td>{{ record.branchCode }}</td>
-              <td>{{ record.status }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+      <tbody>
+        <tr v-for="(record, index) in results" :key="index">
+          <td>{{ record.customerName }}</td>
+          <td>{{ record.contactNumber }}</td>
+          <td>
+            {{ record.leadSource === 'existing'
+              ? 'Existing Customer'
+              : 'Self Generated' }}
+          </td>
+          <td>{{ record.branchCode || '-' }}</td>
+          <td>{{ record.status || record.leadStatus || '-' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
 
   </section>
 </template>
