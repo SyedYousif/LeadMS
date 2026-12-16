@@ -52,8 +52,8 @@ public class MainService {
         return dataaccessApi.fetchhelpDeskDashboardInformation();
     }
 
-     public customerInfoResponseDTO getCustomerInformation(customerInfoRequestDTO customerInfoRequestDTO) {
+     public tools.jackson.databind.JsonNode getCustomerInformation(String action,tools.jackson.databind.JsonNode requestBody) {
         logger.info("Inside getCustomerInformation method of MainService class");
-        return dataaccessApi.fetchcustomerInformation(customerInfoRequestDTO);
+        return dataaccessApi.fetchcustomerInformation(action, requestBody);
     }
 }

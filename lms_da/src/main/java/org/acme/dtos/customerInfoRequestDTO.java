@@ -11,10 +11,7 @@ import jakarta.validation.constraints.NotNull;
 public class customerInfoRequestDTO {
     
     @NotNull(message = "Lead Avenue ID must not be null")
-    private Integer LEAD_AVENUE_ID;
-
-    @NotNull(message = "Lead ID must not be null")
-    private Integer LEAD_ID;
+    private Long LEAD_AVENUE_ID;
 
     private String BRANCH_CODE;
 
@@ -69,6 +66,18 @@ public class customerInfoRequestDTO {
     private String REFERRAL_NUMBER;
 
     private String VISIT_SUMMARY;
+
+    private Long STATUS_ID;
+
+    private Long ASSIGN_STATUS_ID;
+
+    private String CNIC;
+    
+    private String ACCOUNT_TITLE;
+
+// Temporary for backend testing.
+// Later, derive this from the authenticated user.
+    private Long CREATED_BY;
 
     
     public String getCUSTOMER_NAME() {
@@ -279,11 +288,11 @@ public class customerInfoRequestDTO {
         VISIT_SUMMARY = vISIT_SUMMARY;
     }
 
-    public Integer getLEAD_AVENUE_ID() {
+    public Long getLEAD_AVENUE_ID() {
         return LEAD_AVENUE_ID;
     }
 
-    public void setLEAD_AVENUE_ID(Integer LEAD_AVENUE_ID) {
+    public void setLEAD_AVENUE_ID(Long LEAD_AVENUE_ID) {
         this.LEAD_AVENUE_ID = LEAD_AVENUE_ID;
     }
 
@@ -295,11 +304,45 @@ public class customerInfoRequestDTO {
         this.BRANCH_CODE = BRANCH_CODE;
     }
 
-    public Integer getLEAD_ID() {
-        return LEAD_ID;
+    public Long getSTATUS_ID() {
+        return STATUS_ID;
     }
 
-    public void setLEAD_ID(Integer lEAD_ID) {
-        LEAD_ID = lEAD_ID;
+    public void setSTATUS_ID(Long sTATUS_ID) {
+        STATUS_ID = sTATUS_ID;
     }
+
+    public Long getASSIGN_STATUS_ID() {
+        return ASSIGN_STATUS_ID;
+    }
+
+    public void setASSIGN_STATUS_ID(Long aSSIGN_STATUS_ID) {
+        ASSIGN_STATUS_ID = aSSIGN_STATUS_ID;
+    }
+
+    public String getCNIC() {
+        return CNIC;
+    }
+
+    public void setCNIC(String cNIC) {
+        CNIC = cNIC;
+    }
+
+    public String getACCOUNT_TITLE() {
+        return ACCOUNT_TITLE;
+    }
+
+    public void setACCOUNT_TITLE(String aCCOUNT_TITLE) {
+        ACCOUNT_TITLE = aCCOUNT_TITLE;
+    }
+
+    public Long getCREATED_BY() {
+        return CREATED_BY;
+    }
+
+    public void setCREATED_BY(Long cREATED_BY) {
+        CREATED_BY = cREATED_BY;
+    }
+
+    
 }

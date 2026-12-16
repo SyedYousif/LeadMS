@@ -30,5 +30,11 @@ public interface da_api {
     @Path("/customer-information")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public customerInfoResponseDTO fetchcustomerInformation(@Valid customerInfoRequestDTO customerInfoRequestDTO);
+    public tools.jackson.databind.JsonNode fetchcustomerInformation(
+        @QueryParam("action") String action,
+        tools.jackson.databind.JsonNode requestBody
+);
+
+
+
 }

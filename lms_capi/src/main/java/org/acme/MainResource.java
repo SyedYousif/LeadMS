@@ -59,13 +59,39 @@ public class MainResource{
     return mainService.getHelpDeskDashboard();  
   }
 
-  @POST
-  @Path("/CustomerInformation")
-  @Produces(MediaType.APPLICATION_JSON)
-  @Consumes (MediaType.APPLICATION_JSON)
-  public customerInfoResponseDTO getCustomerInformation(@Valid customerInfoRequestDTO customerInfoRequestDTO) {
+  
+@POST
+@Path("/CustomerInformation")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+public tools.jackson.databind.JsonNode getCustomerInformation(
+        @QueryParam("action") String action,
+        tools.jackson.databind.JsonNode requestBody) {
+
     logger.info("Inside getCustomerInformation method of MainResource class");
-    return mainService.getCustomerInformation(customerInfoRequestDTO);
-  }
+
+    if (action == null || action.isBlank()) {
+        throw new BadRequestException(
+                "Please specify action=create or action=search"
+        );
+    }
+
+    if (requestBody == null || requestBody.isNull()) {
+        throw new BadRequestException("Request body is required");
+    }
+
+    if (!action.equalsIgnoreCase("create")
+            && !action.equalsIgnoreCase("search")) {
+
+        throw new BadRequestException(
+                "Invalid action. Allowed actions: create, search"
+        );
+    }
+
+    return mainService.getCustomerInformation(
+            action.toLowerCase(),
+            requestBody
+    );
+}
 
 }

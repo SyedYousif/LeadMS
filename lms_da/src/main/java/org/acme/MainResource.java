@@ -10,8 +10,13 @@ import jakarta.ws.rs.core.MediaType;
 import org.acme.util.Utility;
 import org.jboss.logging.Logger;
 
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import jakarta.ws.rs.core.Response;
+
 import org.acme.dtos.*;
 import org.acme.services.MainService;
+
 
      
 
@@ -24,6 +29,8 @@ public class MainResource {
 
   @Inject
   Utility utility;
+
+  ObjectMapper objectMapper = new ObjectMapper();
 
   @GET
   @Path("/login")
@@ -55,13 +62,60 @@ public helpDeskDashboardResponseDTO getHelpDeskDashboard() throws Exception {
     return mainService.getHelpDeskDashboard();
 }
 
+
 @POST
 @Path("/customer-information")
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
-public customerInfoResponseDTO insertCustomerInformation(
-        @Valid customerInfoRequestDTO request) throws Exception {
+public Response customerInformation(
+        @QueryParam("action") String action,
+        JsonNode requestBody) throws Exception {
 
-    return mainService.insertCustomerInformation(request);
+    if (action == null || action.isBlank()) {
+        throw new BadRequestException(
+                "Please specify action=create or action=search"
+        );
+    }
+
+    if (requestBody == null || requestBody.isNull()) {
+        throw new BadRequestException("Request body is required");
+    }
+
+    switch (action.toLowerCase()) {
+
+        case "create": {
+
+            customerInfoRequestDTO request =
+                    objectMapper.treeToValue(
+                            requestBody,
+                            customerInfoRequestDTO.class
+                    );
+
+            customerInfoResponseDTO response =
+                    mainService.insertCustomerInformation(request);
+
+            return Response.ok(response).build();
+        }
+
+        case "search": {
+
+            custInfoSearchRequestDTO request =
+                    objectMapper.treeToValue(
+                            requestBody,
+                            custInfoSearchRequestDTO.class
+                    );
+
+            List<custInfoSearchResponseDTO> response =
+                    mainService.searchCustomerInformation(request);
+
+            return Response.ok(response).build();
+        }
+
+        default:
+            throw new BadRequestException(
+                    "Invalid action. Use create or search"
+            );
+    }
 }
+
 }
