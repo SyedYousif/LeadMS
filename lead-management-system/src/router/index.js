@@ -19,124 +19,38 @@ const routes = [
       {
         path: "branch/dashboard",
         name: "BranchDashboard",
-        component: () => import("../megasets/megaset2/MegaSetDashboard.vue"),
-        props: () => ({
-          configObj: {
-            isBranch: true,
-            subtitle: "Branch activity overview",
-            stats: [
-              { title: "Total Generated Leads", value: 30, icon: "▣", accent: "#315f88" },
-              {
-                title: "Total Assign Leads",
-                value: 15,
-                icon: "☏",
-                accent: "#4d789b",
-                route: { branch: "create-activity"},
-              },
-              { title: "Closed Leads", value: 4, icon: "☑", accent: "#39836b" },
-              {
-                title: "Convert To Client",
-                value: 3,
-                icon: "✓",
-                accent: "#39836b",
-                route: { branch: "view-report"},
-              },
-              {
-                title: "Under Follow Up",
-                value: 1,
-                icon: "☏",
-                accent: "#c18a3d",
-                route: { branch: "create-activity" },
-              },
-              {
-                title: "New Leads",
-                value: 7,
-                icon: "☏",
-                accent: "#4d789b",
-                route: { branch: "view-report" },
-              },
-            ],
-            calls: [],
-            emails: [],
-            visits: [],
-            leadSources: [],
-            leadStatuses: [],
-            SearchButton: { label: "Search" },
-            footer: "",
-          },
-        }),
+        component: () => import("../usecase/DashboardUseCase.vue"),
         meta: { role: "branch" },
       },
       {
         path: "helpdesk/dashboard",
         name: "HelpDeskDashboard",
-        component: () => import("../megasets/megaset2/MegaSetDashboard.vue"),
-        props: () => ({
-          configObj: {
-            isBranch: false,
-            subtitle: "Help desk overview",
-            stats: [
-          { title: "Total Generated Leads", value: 30, icon: "▣", accent: "#315f88" },
-          {
-            title: "Total Assign Leads",
-            value: 15,
-            icon: "☏",
-            accent: "#4d789b",
-            route: { helpdesk: "view-report" },
-          },
-          { title: "Closed Leads", value: 4, icon: "☑", accent: "#39836b" },
-          {
-            title: "Convert To Client",
-            value: 3,
-            icon: "✓",
-            accent: "#39836b",
-            route: { helpdesk: "view-report" },
-          },
-          {
-            title: "Under Follow Up",
-            value: 1,
-            icon: "☏",
-            accent: "#c18a3d",
-            route: { helpdesk: "view-report" },
-          },
-          {
-            title: "New Leads",
-            value: 7,
-            icon: "☏",
-            accent: "#4d789b",
-            route: { helpdesk: "view-report" },
-          },
-        ],
-            leadSources: [],
-            leadStatuses: [],
-            footer: "",
-          },
-        }),
+        component: () => import("../usecase/DashboardUseCase.vue"),
         meta: { role: "helpdesk" },
       },
-      
+
       {
         path: "branch/customer-information",
         name: "CustomerInformation",
-        component: () => import("../megasets/megaset3/MegaSetCustomerInformation.vue"),
+        component: () => import("../usecase/branch/CustomerInformationUseCase.vue"),
         meta: { role: "branch" },
       },
       {
         path: "branch/create-activity",
         name: "CreateActivity",
-        component: () => import("../megasets/megaset4/MegaSetCreateActivity.vue"),
+        component: () => import("../usecase/branch/CreateActivityUseCase.vue"),
         meta: { role: "branch" }
       },
       {
         path: "branch/view-report",
         name: "BranchViewReport",
-        component: () => import("../views/branch/ViewReport.vue"),
+        component: () => import("../usecase/branch/ViewReport.vue"),
         meta: { role: "branch" }
       },
       {
         path: "helpdesk/view-report",
         name: "HelpDeskViewReport",
-        component: () => import("../views/helpdesk/ViewReport.vue"),
+        component: () => import("../usecase/helpdesk/ViewReport.vue"),
         meta: { role: "helpdesk" }
       }
     ],

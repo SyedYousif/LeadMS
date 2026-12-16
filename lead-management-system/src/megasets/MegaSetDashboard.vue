@@ -66,10 +66,10 @@
 
 <script>
 import { reactive, ref } from "vue";
-import StatCard from "../../components/dashboard/StatCard.vue";
-import LeadStatusChart from "../../components/dashboard/LeadStatusChart.vue";
-import ActivityPanel from "../../components/dashboard/ActivityPanel.vue";
-import LeadAvenueBarChart from "../../components/dashboard/LeadAvenueBarChart.vue";
+import StatCard from "../components/dashboard/StatCard.vue";
+import LeadStatusChart from "../components/dashboard/LeadStatusChart.vue";
+import ActivityPanel from "../components/dashboard/ActivityPanel.vue";
+import LeadAvenueBarChart from "../components/dashboard/LeadAvenueBarChart.vue";
 
 export default {
   name: "MegaSetDashboard",

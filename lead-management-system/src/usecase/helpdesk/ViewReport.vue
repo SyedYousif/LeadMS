@@ -1,14 +1,15 @@
 
 <template>
-  <MegaSetViewReport :configObj="configurationObject" />
+  <MegaSetViewReport 
+  :configObj="configurationObject" />
 </template>
 
 <script>
-import MegaSetViewReport from '../../megasets/megaset5/MegaSetViewReport.vue'
+import MegaSetViewReport from '../../megasets/MegaSetViewReport.vue'
 import { authService } from '../../services/authService.js'
 
 export default {
-  name: 'BranchViewReport',
+  name: 'HelpDeskViewReport',
 
   components: {
     MegaSetViewReport
@@ -23,11 +24,11 @@ export default {
 
         componentProps: {
           pageTitle: 'View Report',
-          pageSubtitle: 'Search and review branch customer leads.',
+          pageSubtitle: 'Search and review customer leads.',
 
           // Dynamic authenticated user information
           role: currentUser?.role,
-          branchCode: currentUser?.branchCode,
+          branchCode: currentUser?.branchCode || '',
           userId: currentUser?.userId
         }
       }

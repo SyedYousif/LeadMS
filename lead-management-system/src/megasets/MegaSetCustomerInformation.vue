@@ -59,9 +59,9 @@
 
 <script>
 import { computed, reactive, ref } from "vue";
-import ExistingCustomerForm from "../../components/customer/ExistingCustomerForm.vue";
-import SelfGeneratedForm from "../../components/customer/SelfGeneratedForm.vue";
-import CustomerSearch from "../../components/customer/CustomerSearch.vue";
+import ExistingCustomerForm from "../components/customer/ExistingCustomerForm.vue";
+import SelfGeneratedForm from "../components/customer/SelfGeneratedForm.vue";
+import CustomerSearch from "../components/customer/CustomerSearch.vue";
 
 function getInitialForm() {
   return {

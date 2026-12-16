@@ -30,9 +30,9 @@
 <script>
 import { computed, reactive, ref, onMounted } from 'vue'
 
-import ReportSearch from '../../components/reports/ReportSearch.vue'
-import ReportResults from '../../components/reports/ReportResults.vue'
-import { authService } from '../../services/authService'
+import ReportSearch from '../components/reports/ReportSearch.vue'
+import ReportResults from '../components/reports/ReportResults.vue'
+import { authService } from '../services/authService'
 
 const createEmptyFilters = () => ({
   leadType: '',

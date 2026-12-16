@@ -43,10 +43,10 @@
 <script>
 import { computed, onMounted, reactive, ref } from 'vue'
 
-import LeadSearchFilters from '../../components/activity/LeadSearchFilters.vue'
-import LeadResultsTable from '../../components/activity/LeadResultsTable.vue'
-import ActivityForm from '../../components/activity/ActivityForm.vue'
-import LeadInformation from '../../components/activity/LeadInformation.vue'
+import LeadSearchFilters from '../components/activity/LeadSearchFilters.vue'
+import LeadResultsTable from '../components/activity/LeadResultsTable.vue'
+import ActivityForm from '../components/activity/ActivityForm.vue'
+import LeadInformation from '../components/activity/LeadInformation.vue'
 
 const createEmptyFilters = () => ({
   leadSource: '',
