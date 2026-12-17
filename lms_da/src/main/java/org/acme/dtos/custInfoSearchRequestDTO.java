@@ -11,7 +11,6 @@ import jakarta.validation.constraints.NotNull;
 public class custInfoSearchRequestDTO {
     private String CUSTOMER_NAME;
 
-
     private Integer LEAD_ID;
 
     private String CNIC;

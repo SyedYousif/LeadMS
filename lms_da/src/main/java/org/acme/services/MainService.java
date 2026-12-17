@@ -7,15 +7,24 @@ import java.sql.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import org.acme.database.activityQueries.activityInsertQuery;
+import org.acme.database.activityQueries.activitySearchQuery;
+import org.acme.dtos.searchActivityRequestDTO;
+import org.acme.dtos.searchActivityResponseDTO;
+import org.acme.dtos.viewReportRequestDTO;
+import org.acme.dtos.viewReportResponseDTO;
 import org.acme.connection.Datasources;
 import org.acme.database.dashboardQueries.branchUserDashboardQuery;
 import org.acme.database.dashboardQueries.helpDeskDashboardQuery;
 import org.acme.database.loginQueries.loginQuery;
+import org.acme.database.viewReportQueries.viewReportQuery;
 import org.acme.dtos.branchUserDashboardRequestDTO;
 import org.acme.dtos.branchUserDashboardResponseDTO;
 import org.acme.dtos.custInfoSearchRequestDTO;
 import org.acme.dtos.custInfoSearchResponseDTO;
 import org.acme.dtos.helpDeskDashboardResponseDTO;
+import org.acme.dtos.insertActivityRequestDTO;
+import org.acme.dtos.insertActivityResponseDTO;
 import org.acme.dtos.leadActivityDTO;
 import org.acme.dtos.loginRequestDTO;
 import org.acme.dtos.loginResponseDTO;
@@ -802,5 +811,748 @@ private Long getNullableLong(
     return rs.wasNull() ? null : value;
 }
 
+
+
+public List<searchActivityResponseDTO> searchActivityLeads(
+        searchActivityRequestDTO request) throws Exception {
+
+    List<searchActivityResponseDTO> results = new ArrayList<>();
+
+    // =========================================
+    // STEP 1: VALIDATE SEARCH FILTERS
+    // =========================================
+
+    if (request == null) {
+        throw new IllegalArgumentException(
+                "Search request cannot be empty"
+        );
+    }
+
+    boolean hasFilter =
+            request.getLEAD_AVENUE_ID() != null
+            || request.getASSIGN_STATUS_ID() != null
+            || (request.getCUSTOMER_NAME() != null
+                    && !request.getCUSTOMER_NAME().trim().isEmpty())
+            || (request.getBRANCH_CODE() != null
+                    && !request.getBRANCH_CODE().trim().isEmpty());
+
+    if (!hasFilter) {
+        throw new IllegalArgumentException(
+                "At least one search filter is required"
+        );
+    }
+
+    // =========================================
+    // STEP 2: GET DYNAMIC SQL QUERY
+    // =========================================
+
+    String query = activitySearchQuery
+            .getActivitySearchQry(request)
+            .get("queryString");
+
+    // =========================================
+    // STEP 3: EXECUTE QUERY AND BIND PARAMETERS
+    // =========================================
+
+    try (Connection connection = datasources.getTieUpConnection();
+         PreparedStatement statement =
+                 connection.prepareStatement(query)) {
+
+        int index = 1;
+
+        if (request.getLEAD_AVENUE_ID() != null) {
+            statement.setLong(
+                    index++,
+                    request.getLEAD_AVENUE_ID()
+            );
+        }
+
+        if (request.getASSIGN_STATUS_ID() != null) {
+            statement.setInt(
+                    index++,
+                    request.getASSIGN_STATUS_ID()
+            );
+        }
+
+        if (request.getCUSTOMER_NAME() != null
+                && !request.getCUSTOMER_NAME().trim().isEmpty()) {
+
+            statement.setString(
+                    index++,
+                    "%" + request.getCUSTOMER_NAME().trim() + "%"
+            );
+        }
+
+        if (request.getBRANCH_CODE() != null
+                && !request.getBRANCH_CODE().trim().isEmpty()) {
+
+            statement.setString(
+                    index++,
+                    request.getBRANCH_CODE().trim()
+            );
+        }
+
+        // =========================================
+        // STEP 4: READ RESULT SET
+        // =========================================
+
+        try (ResultSet rs = statement.executeQuery()) {
+
+            while (rs.next()) {
+
+                searchActivityResponseDTO response =
+                        new searchActivityResponseDTO();
+
+                // Lead identification
+                response.setLEAD_ID(
+                        rs.getLong("LEAD_ID")
+                );
+
+                // Lead creation date
+                Timestamp createdTimestamp =
+                        rs.getTimestamp("CREATED_AT");
+
+                if (createdTimestamp != null) {
+                    response.setCREATED_AT(
+                            createdTimestamp.toLocalDateTime().toLocalDate()
+                    );
+                }
+
+                // Lead avenue and assignment status
+                response.setLEAD_AVENUE(
+                        rs.getString("LEAD_AVENUE")
+                );
+
+                response.setASSIGN_STATUS(
+                        rs.getString("ASSIGN_STATUS")
+                );
+
+                // Customer information
+                response.setCUSTOMER_NAME(
+                        rs.getString("CUSTOMER_NAME")
+                );
+
+                response.setCONTACT_NO(
+                        rs.getString("CONTACT_NO")
+                );
+
+                response.setEMAIL(
+                        rs.getString("EMAIL")
+                );
+
+                response.setCURRENT_CITY(
+                        rs.getString("CURRENT_CITY")
+                );
+
+                response.setCURRENT_ADDRESS(
+                        rs.getString("CURRENT_ADDRESS")
+                );
+
+                // Account information
+                response.setACCOUNT_NUMBER(
+                        rs.getString("ACCOUNT_NUMBER")
+                );
+
+                response.setACCOUNT_TITLE(
+                        rs.getString("ACCOUNT_TITLE")
+                );
+
+                // Branch information
+                response.setBRANCH_NAME(
+                        rs.getString("BRANCH_NAME")
+                );
+
+                // Customer visit information
+                Timestamp visitTimestamp =
+                        rs.getTimestamp("VISIT_DATETIME");
+
+                if (visitTimestamp != null) {
+                    response.setVISIT_DATETIME(
+                            visitTimestamp.toLocalDateTime().toLocalDate()
+                    );
+                }
+
+                response.setBUSINESS_TYPE(
+                        rs.getString("BUSINESS_TYPE")
+                );
+
+                response.setINDUSTRY_SECTOR(
+                        rs.getString("INDUSTRY_SECTOR")
+                );
+
+                response.setCUSTOMER_CATEGORY(
+                        rs.getString("CUSTOMER_CATEGORY")
+                );
+
+                response.setVISIT_PURPOSE(
+                        rs.getString("VISIT_PURPOSE")
+                );
+
+                response.setPERSONS_VISITING(
+                        rs.getString("PERSONS_VISITING")
+                );
+
+                response.setBANKING_WITH(
+                        rs.getString("BANKING_WITH")
+                );
+
+                response.setOTHER_BANKS_FACILITIES(
+                        rs.getString("OTHER_BANKS_FACILITIES")
+                );
+
+                response.setCUSTOMER_CLASSIFICATION(
+                        rs.getString("CUSTOMER_CLASSIFICATION")
+                );
+
+                response.setNEXT_VISIT_DEPT(
+                        rs.getString("NEXT_VISIT_DEPT")
+                );
+
+                response.setNEXT_VISIT_OFFICIALS(
+                        rs.getString("NEXT_VISIT_OFFICIALS")
+                );
+
+                response.setPREMISES_ADDRESS(
+                        rs.getString("PREMISES_ADDRESS")
+                );
+
+                response.setKEY_SUPPLIER(
+                        rs.getString("KEY_SUPPLIER")
+                );
+
+                response.setKEY_BUYER(
+                        rs.getString("KEY_BUYER")
+                );
+
+                response.setREMARKS(
+                        rs.getString("REMARKS")
+                );
+
+                results.add(response);
+            }
+        }
+    }
+
+    return results;
+}
+
+
+public insertActivityResponseDTO insertActivity(
+        insertActivityRequestDTO request) throws Exception {
+
+    if (request == null) {
+        throw new IllegalArgumentException("Request cannot be empty");
+    }
+
+    if (request.getLEAD_ID() == null) {
+        throw new IllegalArgumentException("LEAD_ID is required");
+    }
+
+    if (request.getNEW_STATUS_ID() == null) {
+        throw new IllegalArgumentException("NEW_STATUS_ID is required");
+    }
+
+    Connection connection = null;
+
+    try {
+        connection = datasources.getTieUpConnection();
+        connection.setAutoCommit(false);
+
+        // =========================================
+        // STEP 1: FETCH LEAD INFORMATION
+        // =========================================
+
+        String leadQuery =
+                "SELECT LEAD_AVENUE_ID, ACCOUNT_NUMBER, ACCOUNT_TITLE " +
+                "FROM LMS.LEADS " +
+                "WHERE LEAD_ID = ?";
+
+        Long leadAvenueId;
+        String existingAccountNumber;
+        String existingAccountTitle;
+
+        try (PreparedStatement ps =
+                     connection.prepareStatement(leadQuery)) {
+
+            ps.setLong(1, request.getLEAD_ID());
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (!rs.next()) {
+                    throw new SQLException(
+                            "Lead not found: " + request.getLEAD_ID()
+                    );
+                }
+
+                leadAvenueId = rs.getLong("LEAD_AVENUE_ID");
+                existingAccountNumber = rs.getString("ACCOUNT_NUMBER");
+                existingAccountTitle = rs.getString("ACCOUNT_TITLE");
+            }
+        }
+
+        // =========================================
+        // STEP 2: DETERMINE ACCOUNT DETAILS
+        // =========================================
+
+        String convertedAccountNo;
+        String convertedAccountTitle;
+
+        if (leadAvenueId == 1L) {
+
+            // NTB: Account details come from the request
+
+            convertedAccountNo =
+                    request.getCONVERTED_ACCOUNT_NO();
+
+            convertedAccountTitle =
+                    request.getCONVERTED_ACCOUNT_TITLE();
+
+            if (convertedAccountNo == null
+                    || convertedAccountNo.isBlank()) {
+                throw new IllegalArgumentException(
+                        "Converted account number is required for NTB"
+                );
+            }
+
+            if (convertedAccountTitle == null
+                    || convertedAccountTitle.isBlank()) {
+                throw new IllegalArgumentException(
+                        "Converted account title is required for NTB"
+                );
+            }
+
+        } else if (leadAvenueId == 3L) {
+
+            // ETB: Account details come from the existing LEADS record
+
+            convertedAccountNo = existingAccountNumber;
+            convertedAccountTitle = existingAccountTitle;
+
+            if (convertedAccountNo == null
+                    || convertedAccountTitle == null) {
+                throw new SQLException(
+                        "Existing account details are missing for this ETB lead"
+                );
+            }
+
+        } else {
+            throw new IllegalArgumentException(
+                    "Unsupported LEAD_AVENUE_ID: " + leadAvenueId
+            );
+        }
+
+        // =========================================
+        // STEP 3: INSERT ACTIVITY
+        // =========================================
+
+        String insertQuery = activityInsertQuery
+                .insertActivityData(request)
+                .get("queryString");
+
+        Long generatedActivityId;
+
+        try (PreparedStatement ps =
+                     connection.prepareStatement(
+                             insertQuery,
+                             new String[]{"ACTIVITY_ID"})) {
+
+            int i = 1;
+
+            ps.setLong(i++, request.getLEAD_ID());
+
+            if (request.getACTIVITY_DATETIME() != null) {
+                ps.setTimestamp(
+                        i++,
+                        Timestamp.valueOf(
+                                request.getACTIVITY_DATETIME().atStartOfDay()
+                        )
+                );
+            } else {
+                ps.setNull(i++, Types.TIMESTAMP);
+            }
+
+            ps.setObject(i++, request.getACTIVITY_TYPE_ID());
+            ps.setString(i++, request.getACTION_RESULT());
+            ps.setObject(i++, request.getNEW_STATUS_ID());
+            ps.setObject(i++, request.getCLOSE_REMARK_ID());
+            ps.setString(i++, request.getREASONING());
+            ps.setString(i++, request.getCOMMENT_TEXT());
+
+            // Account details resolved by the backend
+            ps.setString(i++, convertedAccountNo);
+
+            ps.setObject(i++, request.getNEXT_ACTION_ID());
+
+            if (request.getNEXT_FOLLOWUP_AT() != null) {
+                ps.setDate(
+                        i++,
+                        java.sql.Date.valueOf(
+                                request.getNEXT_FOLLOWUP_AT()
+                        )
+                );
+            } else {
+                ps.setNull(i++, Types.DATE);
+            }
+
+            ps.setObject(i++, request.getCREATED_BY());
+
+            ps.setString(i++, convertedAccountTitle);
+
+            int insertedRows = ps.executeUpdate();
+
+            if (insertedRows != 1) {
+                throw new SQLException("Activity insertion failed");
+            }
+
+            try (ResultSet generatedKeys = ps.getGeneratedKeys()) {
+
+                if (!generatedKeys.next()) {
+                    throw new SQLException(
+                            "Could not retrieve generated ACTIVITY_ID"
+                    );
+                }
+
+                generatedActivityId = generatedKeys.getLong(1);
+            }
+        }
+
+        // =========================================
+        // STEP 4: UPDATE LEADS TABLE
+        // =========================================
+
+        String updateLeadQuery;
+
+        if (leadAvenueId == 1L) {
+
+            // NTB: Update status AND account details
+
+            updateLeadQuery =
+                    "UPDATE LMS.LEADS " +
+                    "SET STATUS_ID = ?, " +
+                    "ACCOUNT_NUMBER = ?, " +
+                    "ACCOUNT_TITLE = ? " +
+                    "WHERE LEAD_ID = ?";
+
+            try (PreparedStatement ps =
+                         connection.prepareStatement(updateLeadQuery)) {
+
+                ps.setObject(1, request.getNEW_STATUS_ID());
+                ps.setString(2, convertedAccountNo);
+                ps.setString(3, convertedAccountTitle);
+                ps.setLong(4, request.getLEAD_ID());
+
+                if (ps.executeUpdate() != 1) {
+                    throw new SQLException(
+                            "Failed to update NTB lead"
+                    );
+                }
+            }
+
+        } else {
+
+            // ETB: Update status only; preserve account details
+
+            updateLeadQuery =
+                    "UPDATE LMS.LEADS " +
+                    "SET STATUS_ID = ? " +
+                    "WHERE LEAD_ID = ?";
+
+            try (PreparedStatement ps =
+                         connection.prepareStatement(updateLeadQuery)) {
+
+                ps.setObject(1, request.getNEW_STATUS_ID());
+                ps.setLong(2, request.getLEAD_ID());
+
+                if (ps.executeUpdate() != 1) {
+                    throw new SQLException(
+                            "Failed to update ETB lead status"
+                    );
+                }
+            }
+        }
+
+        // =========================================
+        // STEP 5: COMMIT BOTH OPERATIONS
+        // =========================================
+
+        connection.commit();
+
+        insertActivityResponseDTO response =
+                new insertActivityResponseDTO();
+
+        response.setACTIVITY_ID(generatedActivityId);
+
+        return response;
+
+    } catch (Exception e) {
+
+        if (connection != null) {
+            try {
+                connection.rollback();
+            } catch (SQLException rollbackException) {
+                e.addSuppressed(rollbackException);
+            }
+        }
+
+        throw e;
+
+    } finally {
+
+        if (connection != null) {
+            try {
+                connection.close();
+            } catch (SQLException ignored) {
+                // Connection cleanup
+            }
+        }
+    }
+}
+
+public List<viewReportResponseDTO> getViewReport(
+        viewReportRequestDTO request) throws Exception {
+
+    if (request == null) {
+        throw new IllegalArgumentException(
+                "View report request cannot be empty"
+        );
+    }
+
+    // At least one filter must be provided
+    boolean hasFilter =
+            request.getLEAD_AVENUE_ID() != null
+            || request.getSTATUS_ID() != null
+            || (request.getCUSTOMER_NAME() != null
+                    && !request.getCUSTOMER_NAME().trim().isEmpty())
+            || (request.getBRANCH_CODE() != null
+                    && !request.getBRANCH_CODE().trim().isEmpty())
+            || (request.getCONTACT_NO() != null
+                    && !request.getCONTACT_NO().trim().isEmpty())
+            || (request.getCNIC() != null
+                    && !request.getCNIC().trim().isEmpty())
+            || request.getLEAD_ID() != null
+            || request.getDateFrom() != null
+            || request.getDateTo() != null;
+
+    if (!hasFilter) {
+        throw new IllegalArgumentException(
+                "At least one search filter is required"
+        );
+    }
+
+    // Get the dynamic SQL query
+    String query = viewReportQuery
+            .getviewReportQry(request)
+            .get("queryString");
+
+    List<viewReportResponseDTO> results = new ArrayList<>();
+
+    try (Connection connection = datasources.getTieUpConnection();
+         PreparedStatement statement =
+                 connection.prepareStatement(query)) {
+
+        int index = 1;
+
+        // Bind parameters in exactly the same order as the query builder
+        if (request.getLEAD_AVENUE_ID() != null) {
+            statement.setLong(
+                    index++,
+                    request.getLEAD_AVENUE_ID()
+            );
+        }
+
+        if (request.getSTATUS_ID() != null) {
+            statement.setInt(
+                    index++,
+                    request.getSTATUS_ID()
+            );
+        }
+
+        if (request.getCUSTOMER_NAME() != null
+                && !request.getCUSTOMER_NAME().trim().isEmpty()) {
+            statement.setString(
+                    index++,
+                    "%" + request.getCUSTOMER_NAME().trim() + "%"
+            );
+        }
+
+        if (request.getBRANCH_CODE() != null
+                && !request.getBRANCH_CODE().trim().isEmpty()) {
+            statement.setString(
+                    index++,
+                    request.getBRANCH_CODE().trim()
+            );
+        }
+
+        if (request.getCONTACT_NO() != null
+                && !request.getCONTACT_NO().trim().isEmpty()) {
+            statement.setString(
+                    index++,
+                    request.getCONTACT_NO().trim()
+            );
+        }
+
+        if (request.getCNIC() != null
+                && !request.getCNIC().trim().isEmpty()) {
+            statement.setString(
+                    index++,
+                    request.getCNIC().trim()
+            );
+        }
+
+        if (request.getLEAD_ID() != null) {
+            statement.setInt(
+                    index++,
+                    request.getLEAD_ID()
+            );
+        }
+
+        if (request.getDateFrom() != null) {
+            statement.setTimestamp(
+            index++,
+            Timestamp.valueOf(
+                    request.getDateFrom().atStartOfDay()
+            )
+        );
+}
+
+        if (request.getDateTo() != null) {
+            statement.setTimestamp(
+            index++,
+            Timestamp.valueOf(
+                    request.getDateTo().plusDays(1).atStartOfDay()
+            )
+        );
+}
+
+        // Read the report records
+        try (ResultSet rs = statement.executeQuery()) {
+
+            while (rs.next()) {
+
+                viewReportResponseDTO response =new viewReportResponseDTO();
+
+                response.setLEAD_ID(rs.getLong("LEAD_ID"));
+
+                Timestamp createdAt =
+                        rs.getTimestamp("CREATED_AT");
+
+                if (createdAt != null) {
+                    response.setCREATED_AT(
+                            createdAt.toLocalDateTime().toLocalDate()
+                    );
+                }
+
+                response.setLEAD_AVENUE(
+                        rs.getString("LEAD_AVENUE")
+                );
+
+                response.setASSIGN_STATUS(
+                        rs.getString("ASSIGN_STATUS")
+                );
+
+                response.setCUSTOMER_NAME(
+                        rs.getString("CUSTOMER_NAME")
+                );
+
+                response.setBRANCH_NAME(
+                        rs.getString("BRANCH_NAME")
+                );
+
+                response.setREMARKS(
+                        rs.getString("REMARKS")
+                );
+
+                response.setACCOUNT_NUMBER(
+                        rs.getString("ACCOUNT_NUMBER")
+                );
+
+                response.setACCOUNT_TITLE(
+                        rs.getString("ACCOUNT_TITLE")
+                );
+
+                response.setCURRENT_CITY(
+                        rs.getString("CURRENT_CITY")
+                );
+
+                response.setEMAIL(
+                        rs.getString("EMAIL")
+                );
+
+                response.setCURRENT_ADDRESS(
+                        rs.getString("CURRENT_ADDRESS")
+                );
+
+                response.setCONTACT_NO(
+                        rs.getString("CONTACT_NO")
+                );
+
+                response.setBUSINESS_TYPE(
+                        rs.getString("BUSINESS_TYPE")
+                );
+
+                response.setINDUSTRY_SECTOR(
+                        rs.getString("INDUSTRY_SECTOR")
+                );
+
+                response.setCUSTOMER_CATEGORY(
+                        rs.getString("CUSTOMER_CATEGORY")
+                );
+
+                response.setVISIT_PURPOSE(
+                        rs.getString("VISIT_PURPOSE")
+                );
+
+                response.setPERSONS_VISITING(
+                        rs.getString("PERSONS_VISITING")
+                );
+
+                response.setBANKING_WITH(
+                        rs.getString("BANKING_WITH")
+                );
+
+                response.setOTHER_BANKS_FACILITIES(
+                        rs.getString("OTHER_BANKS_FACILITIES")
+                );
+
+                response.setCUSTOMER_CLASSIFICATION(
+                        rs.getString("CUSTOMER_CLASSIFICATION")
+                );
+
+                response.setNEXT_VISIT_DEPT(
+                        rs.getString("NEXT_VISIT_DEPT")
+                );
+
+                response.setNEXT_VISIT_OFFICIALS(
+                        rs.getString("NEXT_VISIT_OFFICIALS")
+                );
+
+                response.setPREMISES_ADDRESS(
+                        rs.getString("PREMISES_ADDRESS")
+                );
+
+                response.setKEY_SUPPLIER(
+                        rs.getString("KEY_SUPPLIER")
+                );
+
+                response.setKEY_BUYER(
+                        rs.getString("KEY_BUYER")
+                );
+
+                Timestamp visitDate =
+                        rs.getTimestamp("VISIT_DATETIME");
+
+                if (visitDate != null) {
+                    response.setVISIT_DATETIME(
+                            visitDate.toLocalDateTime().toLocalDate()
+                    );
+                }
+
+                results.add(response);
+            }
+        }
+    }
+
+    return results;
+}
 
 }

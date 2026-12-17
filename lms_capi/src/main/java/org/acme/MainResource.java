@@ -94,4 +94,57 @@ public tools.jackson.databind.JsonNode getCustomerInformation(
     );
 }
 
+  
+@POST
+@Path("/LeadActivity")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+public tools.jackson.databind.JsonNode getActivityInformation(
+        @QueryParam("action") String action,
+        tools.jackson.databind.JsonNode requestBody) {
+
+    logger.info("Inside getActivityInformation method of MainResource class");
+
+    if (action == null || action.isBlank()) {
+        throw new BadRequestException(
+                "Please specify action=create or action=search"
+        );
+    }
+
+    if (requestBody == null || requestBody.isNull()) {
+        throw new BadRequestException("Request body is required");
+    }
+
+    if (!action.equalsIgnoreCase("create")
+            && !action.equalsIgnoreCase("search")) {
+
+        throw new BadRequestException(
+                "Invalid action. Allowed actions: create, search"
+        );
+    }
+
+    return mainService.getActivityInformation(
+            action.toLowerCase(),
+            requestBody
+    );
+}
+
+@POST
+@Path("/ViewReport")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+public tools.jackson.databind.JsonNode getViewReportInformation(
+        tools.jackson.databind.JsonNode requestBody) {
+
+    logger.info("Inside getViewReportInformation method of MainResource class");
+
+    if (requestBody == null || requestBody.isNull()) {
+        throw new BadRequestException(
+                "View report request body is required"
+        );
+    }
+
+    return mainService.getViewReportInformation(requestBody);
+}
+
 }

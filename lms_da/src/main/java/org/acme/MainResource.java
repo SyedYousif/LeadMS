@@ -67,9 +67,7 @@ public helpDeskDashboardResponseDTO getHelpDeskDashboard() throws Exception {
 @Path("/customer-information")
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
-public Response customerInformation(
-        @QueryParam("action") String action,
-        JsonNode requestBody) throws Exception {
+public Response customerInformation(@QueryParam("action") String action,JsonNode requestBody) throws Exception {
 
     if (action == null || action.isBlank()) {
         throw new BadRequestException(
@@ -85,28 +83,18 @@ public Response customerInformation(
 
         case "create": {
 
-            customerInfoRequestDTO request =
-                    objectMapper.treeToValue(
-                            requestBody,
-                            customerInfoRequestDTO.class
-                    );
+            customerInfoRequestDTO request =objectMapper.treeToValue(requestBody,customerInfoRequestDTO.class);
 
-            customerInfoResponseDTO response =
-                    mainService.insertCustomerInformation(request);
+            customerInfoResponseDTO response =mainService.insertCustomerInformation(request);
 
             return Response.ok(response).build();
         }
 
         case "search": {
 
-            custInfoSearchRequestDTO request =
-                    objectMapper.treeToValue(
-                            requestBody,
-                            custInfoSearchRequestDTO.class
-                    );
+            custInfoSearchRequestDTO request =objectMapper.treeToValue(requestBody,custInfoSearchRequestDTO.class);
 
-            List<custInfoSearchResponseDTO> response =
-                    mainService.searchCustomerInformation(request);
+            List<custInfoSearchResponseDTO> response =mainService.searchCustomerInformation(request);
 
             return Response.ok(response).build();
         }
@@ -117,5 +105,88 @@ public Response customerInformation(
             );
     }
 }
+
+
+
+@POST
+@Path("/activity")
+@Consumes(MediaType.APPLICATION_JSON)
+@Produces(MediaType.APPLICATION_JSON)
+public Response activity(
+        @QueryParam("action") String action,
+        JsonNode requestBody) throws Exception {
+
+    if (action == null || action.isBlank()) {
+        throw new BadRequestException(
+                "Please specify action=search or action=create"
+        );
+    }
+
+    if (requestBody == null || requestBody.isNull()) {
+        throw new BadRequestException(
+                "Request body is required"
+        );
+    }
+
+    switch (action.toLowerCase()) {
+
+        case "search": {
+
+            searchActivityRequestDTO request =
+                    objectMapper.treeToValue(
+                            requestBody,
+                            searchActivityRequestDTO.class
+                    );
+
+            List<searchActivityResponseDTO> response =
+                    mainService.searchActivityLeads(request);
+
+            return Response.ok(response).build();
+        }
+
+        case "create": {
+
+            insertActivityRequestDTO request =
+                    objectMapper.treeToValue(
+                            requestBody,
+                            insertActivityRequestDTO.class
+                    );
+
+            insertActivityResponseDTO response =
+                    mainService.insertActivity(request);
+
+            return Response.ok(response).build();
+        }
+
+        default:
+            throw new BadRequestException(
+                    "Invalid action. Allowed actions: search, create"
+            );
+    }
+}
+
+@POST
+@Path("/view-report")
+@Consumes(MediaType.APPLICATION_JSON)
+@Produces(MediaType.APPLICATION_JSON)
+public Response viewReport(JsonNode requestBody) throws Exception {
+
+    if (requestBody == null || requestBody.isNull()) {
+        throw new BadRequestException(
+                "View report request body is required");
+    }
+
+    viewReportRequestDTO request =
+            objectMapper.treeToValue(
+                    requestBody,
+                    viewReportRequestDTO.class
+            );
+
+    List<viewReportResponseDTO> response =
+            mainService.getViewReport(request);
+
+    return Response.ok(response).build();
+}
+
 
 }

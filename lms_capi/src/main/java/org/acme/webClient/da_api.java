@@ -34,7 +34,19 @@ public interface da_api {
         @QueryParam("action") String action,
         tools.jackson.databind.JsonNode requestBody
 );
+   
+    @POST
+    @Path("/activity")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public tools.jackson.databind.JsonNode fetchactivityInformation(@QueryParam("action") String action,tools.jackson.databind.JsonNode requestBody
+);
 
-
-
+@POST
+@Path("/view-report")
+@Consumes(MediaType.APPLICATION_JSON)
+@Produces(MediaType.APPLICATION_JSON)
+public tools.jackson.databind.JsonNode fetchViewReport(
+        tools.jackson.databind.JsonNode requestBody
+);
 }

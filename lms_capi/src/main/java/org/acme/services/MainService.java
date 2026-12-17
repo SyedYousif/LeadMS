@@ -56,4 +56,18 @@ public class MainService {
         logger.info("Inside getCustomerInformation method of MainService class");
         return dataaccessApi.fetchcustomerInformation(action, requestBody);
     }
+
+    public tools.jackson.databind.JsonNode getActivityInformation(String action,tools.jackson.databind.JsonNode requestBody) {
+        logger.info("Inside getActivityInformation method of MainService class");
+        return dataaccessApi.fetchactivityInformation(action, requestBody);
+    }
+
+
+     public tools.jackson.databind.JsonNode getViewReportInformation(
+        tools.jackson.databind.JsonNode requestBody) {
+
+    logger.info("Inside getViewReportInformation method of MainService class");
+
+    return dataaccessApi.fetchViewReport(requestBody);
+}
 }
