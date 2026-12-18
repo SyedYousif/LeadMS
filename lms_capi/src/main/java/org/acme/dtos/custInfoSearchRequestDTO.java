@@ -20,6 +20,9 @@ public class custInfoSearchRequestDTO {
 
     private String CONTACT_NO;
 
+    private String BRANCH_CODE;
+    
+
     public String getCUSTOMER_NAME() {
         return CUSTOMER_NAME;
     }
@@ -58,6 +61,14 @@ public class custInfoSearchRequestDTO {
 
     public void setCONTACT_NO(String cONTACT_NO) {
         CONTACT_NO = cONTACT_NO;
+    }
+
+    public String getBRANCH_CODE() {
+        return BRANCH_CODE;
+    }
+
+    public void setBRANCH_CODE(String bRANCH_CODE) {
+        BRANCH_CODE = bRANCH_CODE;
     }
 
     

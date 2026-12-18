@@ -22,10 +22,10 @@ public class loginQuery {
         JOIN LMS.BRANCHES b
         ON u.BRANCH_ID = b.BRANCH_ID
         WHERE
-        u.USER_ID = ?
-        AND u.BRANCH_ID = ?
+        u.NAME = ?
+        AND b.BRANCH_CODE = ?
         AND u.PASSWORD = ?
-        AND r.ROLE_NAME = ?
+        AND r.ROLE_ID = ?
     """;
         queryMapObj.put("queryString",query);
         return queryMapObj;

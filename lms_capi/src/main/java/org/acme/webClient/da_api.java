@@ -10,10 +10,13 @@ import java.util.List;
 @RegisterRestClient(configKey = "web-data-access")
 @Path("/")
 public interface da_api {
-    @GET
+    @POST
     @Path("/login")
+    @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public List<loginResponseDTO> fetchloginInformation(@Valid @BeanParam loginRequestDTO loginRequestDTO);
+    public List<loginResponseDTO> fetchloginInformation(
+        @Valid loginRequestDTO request
+    );
 
     @POST
     @Path("/branch-user-dashboard")
@@ -48,5 +51,12 @@ public interface da_api {
 @Produces(MediaType.APPLICATION_JSON)
 public tools.jackson.databind.JsonNode fetchViewReport(
         tools.jackson.databind.JsonNode requestBody
+);
+
+@GET
+@Path("/authenticated-user")
+@Produces(MediaType.APPLICATION_JSON)
+AuthenticatedUserDTO fetchAuthenticatedUser(
+    @QueryParam("keycloakUserId") String keycloakUserId
 );
 }

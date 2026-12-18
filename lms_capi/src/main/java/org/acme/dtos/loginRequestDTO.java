@@ -7,48 +7,48 @@ import jakarta.validation.constraints.NotNull;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class loginRequestDTO {
 
-    @NotNull(message = "User ID must not be null")
-    @QueryParam("USER_ID")
-    Integer USER_ID;
+    @NotNull(message = "User Name must not be null")
+    String USER_NAME;
+    
+    String BRANCH_CODE;
 
-    @QueryParam("BRANCH_ID")
-    Integer BRANCH_ID;
-
-    @QueryParam("PASSWORD")
+    @NotNull(message = "Password must not be null")
     String PASSWORD;
+ 
+    @NotNull(message = "Role ID must not be null")
+    Integer ROLE_ID;
 
-    @QueryParam("ROLE_NAME")
-    String ROLE_NAME;
-
-    public Integer getUSER_ID() {
-        return USER_ID;
-    }
-
-    public void setUSER_ID(Integer USER_ID) {
-        this.USER_ID = USER_ID;
-    }
-
-    public Integer getBRANCH_ID() {
-        return BRANCH_ID;
-    }
-
-    public void setBRANCH_ID(Integer BRANCH_ID) {
-        this.BRANCH_ID = BRANCH_ID;
-    }
 
     public String getPASSWORD() {
         return PASSWORD;
+    }
+
+    public String getUSER_NAME() {
+        return USER_NAME;
+    }
+
+    public String getBRANCH_CODE() {
+        return BRANCH_CODE;
+    }
+
+    public void setUSER_NAME(String uSER_NAME) {
+        USER_NAME = uSER_NAME;
+    }
+
+    public void setBRANCH_CODE(String bRANCH_CODE) {
+        BRANCH_CODE = bRANCH_CODE;
+    }
+
+    public Integer getROLE_ID() {
+        return ROLE_ID;
+    }
+
+    public void setROLE_ID(Integer rOLE_ID) {
+        ROLE_ID = rOLE_ID;
     }
 
     public void setPASSWORD(String PASSWORD) {
         this.PASSWORD = PASSWORD;
     }
 
-    public String getROLE_NAME() {
-        return ROLE_NAME;
-    }
-
-    public void setROLE_NAME(String ROLE_NAME) {
-        this.ROLE_NAME = ROLE_NAME;
-    }
 }

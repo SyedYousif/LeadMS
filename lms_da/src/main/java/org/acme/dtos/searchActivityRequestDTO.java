@@ -14,6 +14,15 @@ public class searchActivityRequestDTO {
 
     private String BRANCH_CODE;
 
+    private Integer BRANCH_ID;
+
+public Integer getBRANCH_ID() {
+    return BRANCH_ID;
+}
+
+public void setBRANCH_ID(Integer BRANCH_ID) {
+    this.BRANCH_ID = BRANCH_ID;
+}
     public Long getLEAD_AVENUE_ID() {
         return LEAD_AVENUE_ID;
     }

@@ -35,7 +35,7 @@ public class custInfoSearchQuery {
             "ON l.LEAD_ID = cvr.LEAD_ID " +
             "INNER JOIN LMS.BRANCHES b " +
             "ON l.BRANCH_ID = b.BRANCH_ID " +
-            "WHERE 1 = 1 "
+            "WHERE b.BRANCH_CODE = ? "
         );
 
         if (request.getCUSTOMER_NAME() != null

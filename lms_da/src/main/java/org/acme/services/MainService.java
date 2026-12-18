@@ -18,6 +18,7 @@ import org.acme.database.dashboardQueries.branchUserDashboardQuery;
 import org.acme.database.dashboardQueries.helpDeskDashboardQuery;
 import org.acme.database.loginQueries.loginQuery;
 import org.acme.database.viewReportQueries.viewReportQuery;
+import org.acme.dtos.AuthenticatedUserDTO;
 import org.acme.dtos.branchUserDashboardRequestDTO;
 import org.acme.dtos.branchUserDashboardResponseDTO;
 import org.acme.dtos.custInfoSearchRequestDTO;
@@ -348,12 +349,12 @@ public <T> List<T> fnExecuteQuery(String query,loginRequestDTO request,Class<T> 
          PreparedStatement statement = connection.prepareStatement(query)) {
 
         // Numeric parameters
-        statement.setInt(1, request.getUSER_ID());
-        statement.setInt(2, request.getBRANCH_ID());
+        statement.setString(1, request.getUSER_NAME());
+        statement.setString(2, request.getBRANCH_CODE());
 
         // String parameters
         statement.setString(3, request.getPASSWORD());
-        statement.setString(4, request.getROLE_NAME());
+        statement.setInt(4, request.getROLE_ID());
 
         try (ResultSet rs = statement.executeQuery()) {
 
@@ -678,6 +679,15 @@ public List<custInfoSearchResponseDTO> searchCustomerInformation(
 
         int index = 1;
 
+        if (request.getBRANCH_CODE() == null
+        || request.getBRANCH_CODE().isBlank()) {
+    throw new IllegalArgumentException(
+            "Branch code is required for customer search"
+    );
+}
+
+statement.setString(index++, request.getBRANCH_CODE());
+
         if (request.getCUSTOMER_NAME() != null
                 && !request.getCUSTOMER_NAME().trim().isEmpty()) {
             statement.setString(
@@ -860,6 +870,14 @@ public List<searchActivityResponseDTO> searchActivityLeads(
 
         int index = 1;
 
+        if (request.getBRANCH_ID() == null) {
+    throw new IllegalArgumentException(
+            "Branch ID is required for activity search"
+    );
+}
+
+statement.setInt(index++, request.getBRANCH_ID());
+
         if (request.getLEAD_AVENUE_ID() != null) {
             statement.setLong(
                     index++,
@@ -883,14 +901,14 @@ public List<searchActivityResponseDTO> searchActivityLeads(
             );
         }
 
-        if (request.getBRANCH_CODE() != null
+        /*if (request.getBRANCH_CODE() != null
                 && !request.getBRANCH_CODE().trim().isEmpty()) {
 
             statement.setString(
                     index++,
                     request.getBRANCH_CODE().trim()
             );
-        }
+        }*/
 
         // =========================================
         // STEP 4: READ RESULT SET
@@ -1062,33 +1080,60 @@ public insertActivityResponseDTO insertActivity(
         // STEP 1: FETCH LEAD INFORMATION
         // =========================================
 
-        String leadQuery =
-                "SELECT LEAD_AVENUE_ID, ACCOUNT_NUMBER, ACCOUNT_TITLE " +
-                "FROM LMS.LEADS " +
-                "WHERE LEAD_ID = ?";
+        
+// =========================================
+// STEP 1: FETCH LEAD INFORMATION
+// =========================================
 
-        Long leadAvenueId;
-        String existingAccountNumber;
-        String existingAccountTitle;
+if (request.getBRANCH_ID() == null) {
+    throw new IllegalArgumentException(
+            "Branch ID is required"
+    );
+}
 
-        try (PreparedStatement ps =
-                     connection.prepareStatement(leadQuery)) {
+String leadQuery =
+        "SELECT LEAD_AVENUE_ID, ACCOUNT_NUMBER, ACCOUNT_TITLE, BRANCH_ID " +
+        "FROM LMS.LEADS " +
+        "WHERE LEAD_ID = ?";
 
-            ps.setLong(1, request.getLEAD_ID());
+Long leadAvenueId;
+String existingAccountNumber;
+String existingAccountTitle;
+Integer leadBranchId;
 
-            try (ResultSet rs = ps.executeQuery()) {
+try (PreparedStatement ps =
+             connection.prepareStatement(leadQuery)) {
 
-                if (!rs.next()) {
-                    throw new SQLException(
-                            "Lead not found: " + request.getLEAD_ID()
-                    );
-                }
+    ps.setLong(1, request.getLEAD_ID());
 
-                leadAvenueId = rs.getLong("LEAD_AVENUE_ID");
-                existingAccountNumber = rs.getString("ACCOUNT_NUMBER");
-                existingAccountTitle = rs.getString("ACCOUNT_TITLE");
-            }
+    try (ResultSet rs = ps.executeQuery()) {
+
+        // Case 1: Lead does not exist
+        if (!rs.next()) {
+            throw new jakarta.ws.rs.NotFoundException(
+                    "Lead not found: " + request.getLEAD_ID()
+            );
         }
+
+        leadAvenueId = rs.getLong("LEAD_AVENUE_ID");
+        existingAccountNumber = rs.getString("ACCOUNT_NUMBER");
+        existingAccountTitle = rs.getString("ACCOUNT_TITLE");
+
+        int branchId = rs.getInt("BRANCH_ID");
+
+        leadBranchId = rs.wasNull() ? null : branchId;
+    }
+}
+
+// Case 2: Lead exists, but belongs to another branch
+if (leadBranchId == null
+        || !leadBranchId.equals(request.getBRANCH_ID())) {
+
+    throw new jakarta.ws.rs.ForbiddenException(
+            "You are not authorized to add an activity to this lead"
+    );
+}
+
 
         // =========================================
         // STEP 2: DETERMINE ACCOUNT DETAILS
@@ -1316,6 +1361,35 @@ public List<viewReportResponseDTO> getViewReport(
                 "View report request cannot be empty"
         );
     }
+    // Validate BRANCH_CODE if provided
+if (request.getBRANCH_CODE() != null
+        && !request.getBRANCH_CODE().trim().isEmpty()) {
+
+    String validateBranchQuery =
+            "SELECT 1 FROM LMS.BRANCHES WHERE BRANCH_CODE = ?";
+
+    try (Connection validationConnection =
+                 datasources.getTieUpConnection();
+         PreparedStatement validationStatement =
+                 validationConnection.prepareStatement(validateBranchQuery)) {
+
+        validationStatement.setString(
+                1,
+                request.getBRANCH_CODE().trim()
+        );
+
+        try (ResultSet validationResult =
+                     validationStatement.executeQuery()) {
+
+            if (!validationResult.next()) {
+                throw new jakarta.ws.rs.BadRequestException(
+                        "Invalid BRANCH_CODE: "
+                                + request.getBRANCH_CODE()
+                );
+            }
+        }
+    }
+}
 
     // At least one filter must be provided
     boolean hasFilter =
@@ -1553,6 +1627,51 @@ public List<viewReportResponseDTO> getViewReport(
     }
 
     return results;
+}
+
+public AuthenticatedUserDTO getAuthenticatedUser(String keycloakUserId)
+        throws Exception {
+
+    String query = """
+    SELECT
+        U.USER_ID,
+        U.ROLE_ID,
+        U.BRANCH_ID,
+        U.NAME,
+        B.BRANCH_CODE
+    FROM LMS.USERS U
+    LEFT JOIN LMS.BRANCHES B
+        ON U.BRANCH_ID = B.BRANCH_ID
+    WHERE U.KEYCLOAK_USER_ID = ?
+    """;
+
+    try (Connection connection = datasources.getTieUpConnection();
+         PreparedStatement statement = connection.prepareStatement(query)) {
+
+        statement.setString(1, keycloakUserId);
+
+        try (ResultSet rs = statement.executeQuery()) {
+
+            if (!rs.next()) {
+                throw new jakarta.ws.rs.NotFoundException(
+                    "No database user is mapped to this Keycloak account"
+                );
+            }
+
+            AuthenticatedUserDTO user = new AuthenticatedUserDTO();
+
+            user.setUSER_ID(rs.getInt("USER_ID"));
+            user.setROLE_ID(rs.getInt("ROLE_ID"));
+
+            int branchId = rs.getInt("BRANCH_ID");
+            user.setBRANCH_ID(rs.wasNull() ? null : branchId);
+
+            user.setNAME(rs.getString("NAME"));
+            user.setBRANCH_CODE(rs.getString("BRANCH_CODE"));
+
+            return user;
+        }
+    }
 }
 
 }

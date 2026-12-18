@@ -73,7 +73,7 @@ StringBuilder query = new StringBuilder(
     "JOIN LMS.BRANCHES b " +
     "ON l.BRANCH_ID = b.BRANCH_ID " +
 
-    "WHERE 1 = 1 "
+    "WHERE l.BRANCH_ID = ? "
 );
 
         if (request.getLEAD_AVENUE_ID() != null) {
@@ -88,11 +88,6 @@ StringBuilder query = new StringBuilder(
         if (request.getCUSTOMER_NAME() != null
                 && !request.getCUSTOMER_NAME().trim().isEmpty()) {
             query.append(" AND UPPER(l.CUSTOMER_NAME) LIKE UPPER(?) ");
-        }
-
-        if (request.getBRANCH_CODE() != null
-                && !request.getBRANCH_CODE().trim().isEmpty()) {
-            query.append(" AND b.BRANCH_CODE = ? ");
         }
 
         query.append(" ORDER BY l.LEAD_ID DESC ");

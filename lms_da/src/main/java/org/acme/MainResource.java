@@ -32,20 +32,30 @@ public class MainResource {
 
   ObjectMapper objectMapper = new ObjectMapper();
 
-  @GET
-  @Path("/login")
-  @Produces(MediaType.APPLICATION_JSON)
-  public List<loginResponseDTO> getLoginDetails(@Valid @BeanParam loginRequestDTO loginRequestDTOO) {
-    try {
-      return mainService.getLoginDetails(loginRequestDTOO);
-    } catch (Exception e) {
-      e.printStackTrace();
-      List<loginResponseDTO> loginResponseDTOS = new ArrayList<>();
-      loginResponseDTO dto = new loginResponseDTO();
-      loginResponseDTOS.add(dto);
-      return loginResponseDTOS;
+  @POST
+@Path("/login")
+@Consumes(MediaType.APPLICATION_JSON)
+@Produces(MediaType.APPLICATION_JSON)
+public List<loginResponseDTO> getLoginDetails(
+        @Valid loginRequestDTO request) throws Exception {
+
+    if (request == null
+            || request.getUSER_NAME() == null
+            || request.getUSER_NAME().isBlank()) {
+        throw new BadRequestException("Username is required");
     }
-  }
+
+    if (request.getPASSWORD() == null
+            || request.getPASSWORD().isBlank()) {
+        throw new BadRequestException("Password is required");
+    }
+
+    if (request.getROLE_ID() == null) {
+        throw new BadRequestException("Role ID is required");
+    }
+
+    return mainService.getLoginDetails(request);
+}
 
   @POST
   @Path("/branch-user-dashboard")
@@ -186,6 +196,20 @@ public Response viewReport(JsonNode requestBody) throws Exception {
             mainService.getViewReport(request);
 
     return Response.ok(response).build();
+}
+
+@GET
+@Path("/authenticated-user")
+@Produces(MediaType.APPLICATION_JSON)
+public AuthenticatedUserDTO getAuthenticatedUser(
+        @QueryParam("keycloakUserId") String keycloakUserId)
+        throws Exception {
+
+    if (keycloakUserId == null || keycloakUserId.isBlank()) {
+        throw new BadRequestException("Keycloak user ID is required");
+    }
+
+    return mainService.getAuthenticatedUser(keycloakUserId);
 }
 
 

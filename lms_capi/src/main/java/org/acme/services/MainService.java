@@ -70,4 +70,8 @@ public class MainService {
 
     return dataaccessApi.fetchViewReport(requestBody);
 }
+
+public AuthenticatedUserDTO getAuthenticatedUser(String keycloakUserId) {
+    return dataaccessApi.fetchAuthenticatedUser(keycloakUserId);
+}
 }

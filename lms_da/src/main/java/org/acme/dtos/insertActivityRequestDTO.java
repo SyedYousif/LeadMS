@@ -35,6 +35,10 @@ public class insertActivityRequestDTO {
     //temporary
     private Long CREATED_BY;
 
+    private Integer BRANCH_ID;
+
+    
+
     public Long getCLOSE_REMARK_ID() {
         return CLOSE_REMARK_ID;
     }
@@ -156,6 +160,16 @@ public class insertActivityRequestDTO {
 
     public void setACTION_RESULT(String aCTION_RESULT) {
         ACTION_RESULT = aCTION_RESULT;
+    }
+
+
+    public Integer getBRANCH_ID() {
+        return BRANCH_ID;
+    }
+
+
+    public void setBRANCH_ID(Integer bRANCH_ID) {
+        BRANCH_ID = bRANCH_ID;
     }
 
 
