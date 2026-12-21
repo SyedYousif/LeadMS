@@ -16,7 +16,6 @@ import org.acme.dtos.viewReportResponseDTO;
 import org.acme.connection.Datasources;
 import org.acme.database.dashboardQueries.branchUserDashboardQuery;
 import org.acme.database.dashboardQueries.helpDeskDashboardQuery;
-import org.acme.database.loginQueries.loginQuery;
 import org.acme.database.viewReportQueries.viewReportQuery;
 import org.acme.dtos.AuthenticatedUserDTO;
 import org.acme.dtos.branchUserDashboardRequestDTO;
@@ -27,12 +26,11 @@ import org.acme.dtos.helpDeskDashboardResponseDTO;
 import org.acme.dtos.insertActivityRequestDTO;
 import org.acme.dtos.insertActivityResponseDTO;
 import org.acme.dtos.leadActivityDTO;
-import org.acme.dtos.loginRequestDTO;
-import org.acme.dtos.loginResponseDTO;
 import org.acme.database.customerInfoQueries.custInfoSearchQuery;
 import org.acme.database.customerInfoQueries.customerInfoQuery;
 import org.acme.dtos.customerInfoRequestDTO;
 import org.acme.dtos.customerInfoResponseDTO;
+import org.jboss.logging.Logger;
 
 import org.acme.util.Utility;
 
@@ -47,14 +45,12 @@ public class MainService {
     @Inject
     Utility utilityObj;
 
-    public List<loginResponseDTO> getLoginDetails(loginRequestDTO request) throws Exception {
-    Map<String, String> queryMapObj =loginQuery.getLoginDetailQry(request);
-    String query = queryMapObj.get("queryString");
-    return fnExecuteQuery(query, request, loginResponseDTO.class);
-    }
+    private static final Logger logger = Logger.getLogger(MainService.class);
 
     public branchUserDashboardResponseDTO getBranchUserDashboard(
         branchUserDashboardRequestDTO request) throws Exception {
+
+    logger.info("Starting Branch User Dashboard database operations");
 
     String branchCode = request.getBRANCH_CODE();
 
@@ -173,6 +169,8 @@ public class MainService {
         )
     );
 
+    logger.info("Branch User Dashboard database operations completed successfully");
+
     return response;
 }
 
@@ -222,6 +220,8 @@ public Long getGraphVendorCount(
 
 
 public helpDeskDashboardResponseDTO getHelpDeskDashboard() throws Exception {
+
+    logger.info("Starting Helpdesk Dashboard database operations");
 
     helpDeskDashboardResponseDTO response =
             new helpDeskDashboardResponseDTO();
@@ -316,74 +316,17 @@ public helpDeskDashboardResponseDTO getHelpDeskDashboard() throws Exception {
             )
     );
 
+    logger.info("Helpdesk Dashboard database operations completed successfully");
+
     return response;
 }
 
 
 public Long executeGlobalCountQuery(String query) throws Exception {
 
-    try (Connection connection =
-                 datasources.getTieUpConnection();
-
-         PreparedStatement statement =
-                 connection.prepareStatement(query)) {
-
-        try (ResultSet rs = statement.executeQuery()) {
-
-            if (rs.next()) {
-                return rs.getLong(1);
-            }
-
-            return 0L;
-        }
-    }
-}
-
-
-
-public <T> List<T> fnExecuteQuery(String query,loginRequestDTO request,Class<T> type) throws Exception {
-
-    List<T> listObj = new ArrayList<>();
-
     try (Connection connection = datasources.getTieUpConnection();
          PreparedStatement statement = connection.prepareStatement(query)) {
 
-        // Numeric parameters
-        statement.setString(1, request.getUSER_NAME());
-        statement.setString(2, request.getBRANCH_CODE());
-
-        // String parameters
-        statement.setString(3, request.getPASSWORD());
-        statement.setInt(4, request.getROLE_ID());
-
-        try (ResultSet rs = statement.executeQuery()) {
-
-            while (rs.next()) {
-
-                T t = type.getDeclaredConstructor().newInstance();
-
-                utilityObj.loadResultSetIntoObject(rs, t);
-
-                listObj.add(t);
-            }
-        }
-    }
-
-
-
-    return listObj;
-    }
-
-    public Long executeCountQuery(String query, String branchCode) throws Exception {
-
-    try (Connection connection =
-             datasources.getTieUpConnection();
-
-         PreparedStatement statement =
-             connection.prepareStatement(query)) {
-
-        statement.setString(1, branchCode);
-
         try (ResultSet rs = statement.executeQuery()) {
 
             if (rs.next()) {
@@ -392,9 +335,43 @@ public <T> List<T> fnExecuteQuery(String query,loginRequestDTO request,Class<T> 
 
             return 0L;
         }
-    }
-    }
 
+    } catch (Exception e) {
+        logger.errorf(
+                "Global database count query failed. Exception: %s",
+                e.getClass().getSimpleName()
+        );
+
+        throw e;
+    }
+}
+
+    public Long executeCountQuery(String query, String branchCode) throws Exception {
+
+    try {
+        try (Connection connection = datasources.getTieUpConnection();
+             PreparedStatement statement = connection.prepareStatement(query)) {
+
+            statement.setString(1, branchCode);
+
+            try (ResultSet rs = statement.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getLong(1);
+                }
+
+                return 0L;
+            }
+        }
+
+    } catch (Exception e) {
+        logger.errorf(
+                "Database count query failed. Exception: %s",
+                e.getClass().getSimpleName()
+        );
+
+        throw e;
+    }
+}
 
 
     public List<leadActivityDTO> executeActivityQuery(
@@ -440,7 +417,14 @@ if (timestamp != null) {
                 result.add(dto);
             }
         }
-    }
+    }catch (Exception e) {
+    logger.errorf(
+            "Activity database query failed. Exception: %s",
+            e.getClass().getSimpleName()
+    );
+
+    throw e;
+}
 
     return result;
     }
@@ -449,6 +433,8 @@ if (timestamp != null) {
     
 public customerInfoResponseDTO insertCustomerInformation(
         customerInfoRequestDTO request) throws Exception {
+
+    logger.info("Starting Customer Information creation in database");
 
     Connection connection = null;
 
@@ -615,12 +601,16 @@ public customerInfoResponseDTO insertCustomerInformation(
 
         connection.commit();
 
+        logger.info("Customer Information transaction committed successfully");
+
         customerInfoResponseDTO response =
             new customerInfoResponseDTO();
 
         response.setLEAD_ID(generatedLeadId);
         response.setREPORT_ID(generatedReportId);
         response.setLEAD_AVENUE_ID(request.getLEAD_AVENUE_ID());
+
+        logger.info("Customer Information creation completed successfully");
 
         return response;
 
@@ -630,6 +620,10 @@ public customerInfoResponseDTO insertCustomerInformation(
             try {
                 connection.rollback();
             } catch (SQLException rollbackException) {
+                logger.errorf(
+        "Customer Information creation failed. Exception: %s",
+        e.getClass().getSimpleName()
+);
                 e.addSuppressed(rollbackException);
             }
         }
@@ -649,8 +643,9 @@ public customerInfoResponseDTO insertCustomerInformation(
     }
 }
 
-public List<custInfoSearchResponseDTO> searchCustomerInformation(
-        custInfoSearchRequestDTO request) throws Exception {
+public List<custInfoSearchResponseDTO> searchCustomerInformation(custInfoSearchRequestDTO request) throws Exception {
+
+    logger.info("Starting Customer Information search");
 
     List<custInfoSearchResponseDTO> results = new ArrayList<>();
 
@@ -681,9 +676,8 @@ public List<custInfoSearchResponseDTO> searchCustomerInformation(
 
         if (request.getBRANCH_CODE() == null
         || request.getBRANCH_CODE().isBlank()) {
-    throw new IllegalArgumentException(
-            "Branch code is required for customer search"
-    );
+
+            throw new IllegalArgumentException("Branch code is required for customer search");
 }
 
 statement.setString(index++, request.getBRANCH_CODE());
@@ -804,6 +798,9 @@ statement.setString(index++, request.getBRANCH_CODE());
         }
     }
 
+   logger.info("Customer Information search completed successfully");
+
+
     return results;
 }
 
@@ -823,8 +820,9 @@ private Long getNullableLong(
 
 
 
-public List<searchActivityResponseDTO> searchActivityLeads(
-        searchActivityRequestDTO request) throws Exception {
+public List<searchActivityResponseDTO> searchActivityLeads(searchActivityRequestDTO request) throws Exception {
+
+         logger.info("Starting Lead Activity search");
 
     List<searchActivityResponseDTO> results = new ArrayList<>();
 
@@ -1051,12 +1049,16 @@ statement.setInt(index++, request.getBRANCH_ID());
         }
     }
 
+    logger.info("Lead Activity search completed successfully");
+
     return results;
 }
 
 
 public insertActivityResponseDTO insertActivity(
         insertActivityRequestDTO request) throws Exception {
+
+        logger.info("Starting Lead Activity creation in database");
 
     if (request == null) {
         throw new IllegalArgumentException("Request cannot be empty");
@@ -1322,10 +1324,14 @@ if (leadBranchId == null
 
         connection.commit();
 
+        logger.info("Lead Activity transaction committed successfully");
+
         insertActivityResponseDTO response =
                 new insertActivityResponseDTO();
 
         response.setACTIVITY_ID(generatedActivityId);
+
+        logger.info("Lead Activity creation completed successfully");
 
         return response;
 
@@ -1335,6 +1341,8 @@ if (leadBranchId == null
             try {
                 connection.rollback();
             } catch (SQLException rollbackException) {
+
+                logger.errorf("Lead Activity creation failed. Exception: %s",e.getClass().getSimpleName());
                 e.addSuppressed(rollbackException);
             }
         }
@@ -1355,6 +1363,8 @@ if (leadBranchId == null
 
 public List<viewReportResponseDTO> getViewReport(
         viewReportRequestDTO request) throws Exception {
+
+            logger.info("Starting View Report database operations");
 
     if (request == null) {
         throw new IllegalArgumentException(
@@ -1625,6 +1635,8 @@ if (request.getBRANCH_CODE() != null
             }
         }
     }
+
+    logger.info("View Report database operations completed successfully");
 
     return results;
 }

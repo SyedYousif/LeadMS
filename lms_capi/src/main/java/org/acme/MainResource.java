@@ -36,25 +36,6 @@ JsonWebToken jwt;
 @Inject
 SecurityIdentity securityIdentity;
 
-
-
-  @POST
-@Path("/LoginDetails")
-@Produces(MediaType.APPLICATION_JSON)
-@Consumes(MediaType.APPLICATION_JSON)
-public List<loginResponseDTO> getLoginInformation(
-        @Valid loginRequestDTO request) {
-
-    if (request == null
-            || request.getUSER_NAME() == null
-            || request.getUSER_NAME().isBlank()) {
-
-        throw new BadRequestException("Username is required");
-    }
-
-    return mainService.getLoginDetail(request);
-}
-
   
 @POST
 @Path("/BranchUserDashboardDetails")
@@ -64,12 +45,15 @@ public List<loginResponseDTO> getLoginInformation(
 public branchUserDashboardResponseDTO getBranchUserDashboard(
         @Valid branchUserDashboardRequestDTO request) {
 
-    logger.info("Inside getBranchUserDashboard method of MainResource class");
+    logger.info("Branch dashboard request received");
 
     // 1. Extract authenticated Keycloak user ID
     String keycloakUserId = jwt.getSubject();
 
     if (keycloakUserId == null || keycloakUserId.isBlank()) {
+        logger.warn(
+                "Branch dashboard request rejected: missing authenticated identity"
+        );
         throw new NotAuthorizedException("Invalid Keycloak identity");
     }
 
@@ -81,6 +65,10 @@ public branchUserDashboardResponseDTO getBranchUserDashboard(
             || authenticatedUser.getBRANCH_ID() == null
             || authenticatedUser.getBRANCH_CODE() == null) {
 
+        logger.warn(
+                "Branch dashboard access denied: user has no valid branch mapping"
+        );
+
         throw new ForbiddenException(
                 "No branch is assigned to this user"
         );
@@ -88,6 +76,8 @@ public branchUserDashboardResponseDTO getBranchUserDashboard(
 
     // 3. Override the frontend-provided branch code
     request.setBRANCH_CODE(authenticatedUser.getBRANCH_CODE());
+
+    logger.info("Branch dashboard request authorized");
 
     // 4. Call DA with the trusted branch code
     return mainService.getBranchUserDashboard(request);
@@ -99,9 +89,24 @@ public branchUserDashboardResponseDTO getBranchUserDashboard(
   @RolesAllowed("HELPDESK_USER")
   @Produces(MediaType.APPLICATION_JSON)
   public helpDeskDashboardResponseDTO getHelpDeskDashboard() throws Exception {
-    logger.info("Inside getHelpDeskDashboard method of MainResource class");
-    return mainService.getHelpDeskDashboard();  
-  }
+
+    logger.info("Helpdesk dashboard request received");
+
+    try {
+        helpDeskDashboardResponseDTO response =
+                mainService.getHelpDeskDashboard();
+
+        logger.info("Helpdesk dashboard request completed successfully");
+
+        return response;
+
+    } catch (Exception e) {
+
+        logger.error("Helpdesk dashboard request failed", e);
+
+        throw e;
+    }
+}
 
   
 
@@ -156,8 +161,21 @@ public tools.jackson.databind.JsonNode getCustomerInformation(
         trustedRequest.put("BRANCH_CODE", user.getBRANCH_CODE());
         trustedRequest.put("CREATED_BY", user.getUSER_ID());
 
-        return mainService.getCustomerInformation(
-                "create", trustedRequest);
+        logger.info("Customer Information create operation started");
+
+try {
+    tools.jackson.databind.JsonNode response =
+            mainService.getCustomerInformation(
+                    "create", trustedRequest);
+
+    logger.info("Customer Information create operation completed successfully");
+
+    return response;
+
+} catch (Exception e) {
+    logger.error("Customer Information create operation failed", e);
+    throw e;
+}
     }
 
     // Search will be secured separately in the next step
@@ -170,10 +188,23 @@ trustedSearchRequest.put(
         user.getBRANCH_CODE()
 );
 
-return mainService.getCustomerInformation(
-        "search",
-        trustedSearchRequest
-);
+logger.info("Customer Information search operation started");
+
+try {
+    tools.jackson.databind.JsonNode response =
+            mainService.getCustomerInformation(
+                    "search",
+                    trustedSearchRequest
+            );
+
+    logger.info("Customer Information search operation completed successfully");
+
+    return response;
+
+} catch (Exception e) {
+    logger.error("Customer Information search operation failed", e);
+    throw e;
+}
 }
 
 
@@ -236,10 +267,23 @@ public tools.jackson.databind.JsonNode getActivityInformation(
 
 trustedRequest.put("BRANCH_ID", user.getBRANCH_ID());
 
-        return mainService.getActivityInformation(
-                "create",
-                trustedRequest
-        );
+        logger.info("Lead Activity create operation started");
+
+try {
+    tools.jackson.databind.JsonNode response =
+            mainService.getActivityInformation(
+                    "create",
+                    trustedRequest
+            );
+
+    logger.info("Lead Activity create operation completed successfully");
+
+    return response;
+
+} catch (Exception e) {
+    logger.error("Lead Activity create operation failed", e);
+    throw e;
+}
     }
 
     String keycloakUserId = jwt.getSubject();
@@ -266,10 +310,23 @@ trustedSearchRequest.put(
         user.getBRANCH_ID()
 );
 
-return mainService.getActivityInformation(
-        "search",
-        trustedSearchRequest
-);
+logger.info("Lead Activity search operation started");
+
+try {
+    tools.jackson.databind.JsonNode response =
+            mainService.getActivityInformation(
+                    "search",
+                    trustedSearchRequest
+            );
+
+    logger.info("Lead Activity search operation completed successfully");
+
+    return response;
+
+} catch (Exception e) {
+    logger.error("Lead Activity search operation failed", e);
+    throw e;
+}
 }
 
 @POST
@@ -280,35 +337,64 @@ return mainService.getActivityInformation(
 public tools.jackson.databind.JsonNode getViewReportInformation(
         tools.jackson.databind.JsonNode requestBody) {
 
-    logger.info("Inside getViewReportInformation method of MainResource class");
+    logger.info("View Report request received");
 
     if (requestBody == null || !requestBody.isObject()) {
+        logger.warn("View Report request rejected: invalid request body");
         throw new BadRequestException("Invalid View Report request");
     }
 
-    ObjectNode trustedRequest = (ObjectNode) requestBody.deepCopy();
+    try {
+        ObjectNode trustedRequest = (ObjectNode) requestBody.deepCopy();
 
-    // Branch user: force their own branch code
-    if (securityIdentity.hasRole("BRANCH_USER")) {
+        // Branch user: force their own branch code
+        if (securityIdentity.hasRole("BRANCH_USER")) {
 
-        String keycloakUserId = jwt.getSubject();
+            String keycloakUserId = jwt.getSubject();
 
-        AuthenticatedUserDTO user =
-                mainService.getAuthenticatedUser(keycloakUserId);
+            if (keycloakUserId == null || keycloakUserId.isBlank()) {
+                logger.warn("View Report rejected: missing authenticated identity");
+                throw new NotAuthorizedException("Invalid Keycloak identity");
+            }
 
-        if (user == null
-                || user.getBRANCH_ID() == null
-                || user.getBRANCH_CODE() == null) {
+            AuthenticatedUserDTO user =
+                    mainService.getAuthenticatedUser(keycloakUserId);
 
-            throw new ForbiddenException(
-                    "No branch is assigned to this user"
-            );
+            if (user == null
+                    || user.getBRANCH_ID() == null
+                    || user.getBRANCH_CODE() == null) {
+
+                logger.warn("View Report denied: branch user has no valid branch mapping");
+
+                throw new ForbiddenException(
+                        "No branch is assigned to this user"
+                );
+            }
+
+            trustedRequest.put("BRANCH_CODE", user.getBRANCH_CODE());
+
+            logger.info("View Report authorized for branch user");
         }
 
-        trustedRequest.put("BRANCH_CODE", user.getBRANCH_CODE());
-    }
+        // Helpdesk users can access reports across branches
+        else if (securityIdentity.hasRole("HELPDESK_USER")) {
+            logger.info("View Report authorized for helpdesk user");
+        }
 
-    return mainService.getViewReportInformation(trustedRequest);
+        tools.jackson.databind.JsonNode response =
+                mainService.getViewReportInformation(trustedRequest);
+
+        logger.info("View Report request completed successfully");
+
+        return response;
+
+    } catch (ForbiddenException | NotAuthorizedException e) {
+        throw e;
+
+    } catch (Exception e) {
+        logger.error("View Report request failed", e);
+        throw e;
+    }
 }
 
 @GET

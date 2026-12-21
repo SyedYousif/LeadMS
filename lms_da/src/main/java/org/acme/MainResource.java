@@ -24,6 +24,8 @@ import org.acme.services.MainService;
 @Path("/")
 public class MainResource {
 
+    private static final Logger logger = Logger.getLogger(MainResource.class);
+
   @Inject
   MainService mainService;
 
@@ -33,43 +35,52 @@ public class MainResource {
   ObjectMapper objectMapper = new ObjectMapper();
 
   @POST
-@Path("/login")
-@Consumes(MediaType.APPLICATION_JSON)
-@Produces(MediaType.APPLICATION_JSON)
-public List<loginResponseDTO> getLoginDetails(
-        @Valid loginRequestDTO request) throws Exception {
-
-    if (request == null
-            || request.getUSER_NAME() == null
-            || request.getUSER_NAME().isBlank()) {
-        throw new BadRequestException("Username is required");
-    }
-
-    if (request.getPASSWORD() == null
-            || request.getPASSWORD().isBlank()) {
-        throw new BadRequestException("Password is required");
-    }
-
-    if (request.getROLE_ID() == null) {
-        throw new BadRequestException("Role ID is required");
-    }
-
-    return mainService.getLoginDetails(request);
-}
-
-  @POST
   @Path("/branch-user-dashboard")
   @Consumes(MediaType.APPLICATION_JSON)
   @Produces(MediaType.APPLICATION_JSON)
   public branchUserDashboardResponseDTO getBranchUserDashboard(@Valid branchUserDashboardRequestDTO request) throws Exception {
-    return mainService.getBranchUserDashboard(request);
+    logger.info("Received request for Branch User Dashboard");
+
+try {
+    branchUserDashboardResponseDTO response =
+            mainService.getBranchUserDashboard(request);
+
+    logger.info("Branch User Dashboard request completed successfully");
+
+    return response;
+
+} catch (Exception e) {
+    logger.errorf(
+            "Branch User Dashboard request failed. Exception: %s",
+            e.getClass().getSimpleName()
+    );
+
+    throw e;
+}
   }
 
 @GET
 @Path("/helpdesk-user-dashboard")
 @Produces(MediaType.APPLICATION_JSON)
 public helpDeskDashboardResponseDTO getHelpDeskDashboard() throws Exception {
-    return mainService.getHelpDeskDashboard();
+    logger.info("Received request for Helpdesk Dashboard");
+
+try {
+    helpDeskDashboardResponseDTO response =
+            mainService.getHelpDeskDashboard();
+
+    logger.info("Helpdesk Dashboard request completed successfully");
+
+    return response;
+
+} catch (Exception e) {
+    logger.errorf(
+            "Helpdesk Dashboard request failed. Exception: %s",
+            e.getClass().getSimpleName()
+    );
+
+    throw e;
+}
 }
 
 
@@ -78,6 +89,8 @@ public helpDeskDashboardResponseDTO getHelpDeskDashboard() throws Exception {
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
 public Response customerInformation(@QueryParam("action") String action,JsonNode requestBody) throws Exception {
+
+    logger.infof("Received Customer Information request. Action: %s", action);
 
     if (action == null || action.isBlank()) {
         throw new BadRequestException(
@@ -89,6 +102,8 @@ public Response customerInformation(@QueryParam("action") String action,JsonNode
         throw new BadRequestException("Request body is required");
     }
 
+    try{
+
     switch (action.toLowerCase()) {
 
         case "create": {
@@ -96,6 +111,8 @@ public Response customerInformation(@QueryParam("action") String action,JsonNode
             customerInfoRequestDTO request =objectMapper.treeToValue(requestBody,customerInfoRequestDTO.class);
 
             customerInfoResponseDTO response =mainService.insertCustomerInformation(request);
+
+            logger.info("Customer Information create completed successfully");
 
             return Response.ok(response).build();
         }
@@ -106,7 +123,8 @@ public Response customerInformation(@QueryParam("action") String action,JsonNode
 
             List<custInfoSearchResponseDTO> response =mainService.searchCustomerInformation(request);
 
-            return Response.ok(response).build();
+            logger.info("Customer Information create completed successfully");
+return Response.ok(response).build();
         }
 
         default:
@@ -114,6 +132,13 @@ public Response customerInformation(@QueryParam("action") String action,JsonNode
                     "Invalid action. Use create or search"
             );
     }
+}catch (Exception e) {
+    logger.errorf(
+            "Customer Information request failed. Exception: %s",
+            e.getClass().getSimpleName()
+    );
+    throw e;
+}
 }
 
 
@@ -126,6 +151,8 @@ public Response activity(
         @QueryParam("action") String action,
         JsonNode requestBody) throws Exception {
 
+            logger.infof("Received Lead Activity request. Action: %s", action);
+
     if (action == null || action.isBlank()) {
         throw new BadRequestException(
                 "Please specify action=search or action=create"
@@ -137,6 +164,8 @@ public Response activity(
                 "Request body is required"
         );
     }
+
+    try{
 
     switch (action.toLowerCase()) {
 
@@ -151,7 +180,8 @@ public Response activity(
             List<searchActivityResponseDTO> response =
                     mainService.searchActivityLeads(request);
 
-            return Response.ok(response).build();
+            logger.info("Lead Activity search completed successfully");
+return Response.ok(response).build();
         }
 
         case "create": {
@@ -165,7 +195,8 @@ public Response activity(
             insertActivityResponseDTO response =
                     mainService.insertActivity(request);
 
-            return Response.ok(response).build();
+            logger.info("Lead Activity create completed successfully");
+return Response.ok(response).build();
         }
 
         default:
@@ -174,12 +205,22 @@ public Response activity(
             );
     }
 }
+catch (Exception e) {
+    logger.errorf(
+            "Lead Activity request failed. Exception: %s",
+            e.getClass().getSimpleName()
+    );
+    throw e;
+}
+}
 
 @POST
 @Path("/view-report")
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
 public Response viewReport(JsonNode requestBody) throws Exception {
+
+    logger.info("Received View Report request");
 
     if (requestBody == null || requestBody.isNull()) {
         throw new BadRequestException(
@@ -195,7 +236,21 @@ public Response viewReport(JsonNode requestBody) throws Exception {
     List<viewReportResponseDTO> response =
             mainService.getViewReport(request);
 
+    try {
+    // Keep your existing service call and response handling here.
+
+    logger.info("View Report request completed successfully");
+
     return Response.ok(response).build();
+
+} catch (Exception e) {
+    logger.errorf(
+            "View Report request failed. Exception: %s",
+            e.getClass().getSimpleName()
+    );
+
+    throw e;
+}
 }
 
 @GET
@@ -205,11 +260,28 @@ public AuthenticatedUserDTO getAuthenticatedUser(
         @QueryParam("keycloakUserId") String keycloakUserId)
         throws Exception {
 
-    if (keycloakUserId == null || keycloakUserId.isBlank()) {
-        throw new BadRequestException("Keycloak user ID is required");
+    logger.info("Received Authenticated User Details request");
+
+try {
+    AuthenticatedUserDTO response =
+            mainService.getAuthenticatedUser(keycloakUserId);
+
+    if (response == null) {
+        logger.warn("No DB2 user record found for authenticated user");
+    } else {
+        logger.info("Authenticated User Details request completed successfully");
     }
 
-    return mainService.getAuthenticatedUser(keycloakUserId);
+    return response;
+
+} catch (Exception e) {
+    logger.errorf(
+            "Authenticated User Details request failed. Exception: %s",
+            e.getClass().getSimpleName()
+    );
+
+    throw e;
+}
 }
 
 

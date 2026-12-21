@@ -1,5 +1,8 @@
 package org.acme.webClient;
 import org.acme.dtos.*;
+import org.acme.filters.RrnClientRequestFilter;
+import org.eclipse.microprofile.rest.client.annotation.ClientHeaderParam;
+import org.eclipse.microprofile.rest.client.annotation.RegisterProvider;
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
 import jakarta.validation.Valid;
@@ -7,17 +10,14 @@ import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import java.util.List;
 
+@ClientHeaderParam(
+    name = "X-Internal-API-Key",
+    value = "${leadms.internal-api-key}"
+)
 @RegisterRestClient(configKey = "web-data-access")
 @Path("/")
+@RegisterProvider(RrnClientRequestFilter.class)
 public interface da_api {
-    @POST
-    @Path("/login")
-    @Consumes(MediaType.APPLICATION_JSON)
-    @Produces(MediaType.APPLICATION_JSON)
-    public List<loginResponseDTO> fetchloginInformation(
-        @Valid loginRequestDTO request
-    );
-
     @POST
     @Path("/branch-user-dashboard")
     @Consumes(MediaType.APPLICATION_JSON)
