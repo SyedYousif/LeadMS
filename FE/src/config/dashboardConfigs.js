@@ -3,32 +3,36 @@ export const dashboardConfigs ={
          isBranch: true,
             subtitle: "Branch activity overview",
             stats: [
-              { title: "Total Generated Leads", value: 30, icon: "▣", accent: "#315f88" },
+              { title: "Total Generated Leads",key: "totalGeneratedLeads", value: 0, icon: "▣", accent: "#315f88" },
               {
                 title: "Total Assign Leads",
-                value: 15,
+                key:"totalAssignedLeads",
+                value: 0,
                 icon: "☏",
                 accent: "#4d789b",
                 route: { branch: "create-activity"},
               },
-              { title: "Closed Leads", value: 4, icon: "☑", accent: "#39836b" },
+              { title: "Closed Leads", key:"closedLeads",value: 0, icon: "☑", accent: "#39836b" },
               {
                 title: "Convert To Client",
-                value: 3,
+                key:"convertedLeads",
+                value: 0,
                 icon: "✓",
                 accent: "#39836b",
                 route: { branch: "view-report"},
               },
               {
                 title: "Under Follow Up",
-                value: 1,
+                key:"leadsUnderFollowUp",
+                value: 0,
                 icon: "☏",
                 accent: "#c18a3d",
                 route: { branch: "create-activity" },
               },
               {
                 title: "New Leads",
-                value: 7,
+                key:"newLeads",
+                value: 0,
                 icon: "☏",
                 accent: "#4d789b",
                 route: { branch: "view-report" },
@@ -42,43 +46,61 @@ export const dashboardConfigs ={
             SearchButton: { label: "Search" },
             footer: ""
     },
-    helpdesk:{
-           isBranch: false,
-            subtitle: "Help desk overview",
-            stats: [
-          { title: "Total Generated Leads", value: 30, icon: "▣", accent: "#315f88" },
-          {
+    helpdesk: {
+    isBranch: false,
+    subtitle: "Help desk overview",
+
+    stats: [
+        {
+            title: "Total Generated Leads",
+            key: "totalGeneratedLeads",
+            value: 0,
+            icon: "▣",
+            accent: "#315f88"
+        },
+        {
             title: "Total Assign Leads",
-            value: 15,
+            key: "totalAssignedLeads",
+            value: 0,
             icon: "☏",
             accent: "#4d789b",
-            route: { helpdesk: "view-report" },
-          },
-          { title: "Closed Leads", value: 4, icon: "☑", accent: "#39836b" },
-          {
+            route: { helpdesk: "view-report" }
+        },
+        {
+            title: "Closed Leads",
+            key: "closedLeads",
+            value: 0,
+            icon: "☑",
+            accent: "#39836b"
+        },
+        {
             title: "Convert To Client",
-            value: 3,
+            key: "convertedLeads",
+            value: 0,
             icon: "✓",
             accent: "#39836b",
-            route: { helpdesk: "view-report" },
-          },
-          {
+            route: { helpdesk: "view-report" }
+        },
+        {
             title: "Under Follow Up",
-            value: 1,
+            key: "leadsUnderFollowUp",
+            value: 0,
             icon: "☏",
             accent: "#c18a3d",
-            route: { helpdesk: "view-report" },
-          },
-          {
+            route: { helpdesk: "view-report" }
+        },
+        {
             title: "New Leads",
-            value: 7,
+            key: "newLeads",
+            value: 0,
             icon: "☏",
             accent: "#4d789b",
-            route: { helpdesk: "view-report" },
-          },
-        ],
-            leadSources: [],
-            leadStatuses: [],
-            footer: ""
-    }
+            route: { helpdesk: "view-report" }
+        }
+    ],
+
+    leadSources: [],
+    leadStatuses: [],
+    footer: ""
+}
 }

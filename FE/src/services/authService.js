@@ -1,78 +1,63 @@
-
-const TEST_USERS = [
-  {
-    role: 'branch',
-    branchCode: '001',
-    userId: 'branch01',
-    password: 'Branch@123',
-    name: 'Branch User'
-  },
-  {
-    role: 'helpdesk',
-    userId: 'helpdesk01',
-    password: 'Help@123',
-    name: 'Help Desk User'
-  }
-]
+import { sendFSMEvent } from './fsmService'
 
 export const authService = {
 
-  login(credentials) {
-    const user = TEST_USERS.find(item => {
-      const roleMatches =
-        item.role === credentials.role
+  async login(credentials) {
 
-      const userMatches =
-        item.userId === credentials.userId
-
-      const passwordMatches =
-        item.password === credentials.password
-
-      const branchMatches =
-        item.role !== 'branch' ||
-        item.branchCode === credentials.branchCode
-
-      return (
-        roleMatches &&
-        userMatches &&
-        passwordMatches &&
-        branchMatches
+    try {
+      // 1. Send login event to FSM
+      const response = await sendFSMEvent(
+        'authentication',
+        'LOGIN',
+        {
+          role: credentials.role,
+          branchCode: credentials.branchCode || null,
+          userId: credentials.userId,
+          password: credentials.password
+        }
       )
-    })
 
-    // Invalid credentials
-    if (!user) {
-      throw new Error('Invalid login credentials. Please check your details.')
-    }
+      // 2. Handle failed authentication
+      if (!response.success) {
+        throw new Error(
+          response.message || 'Login failed.'
+        )
+      }
 
-    // Prepare authenticated user
-    const currentUser = {
-      role: user.role,
-      name: user.name,
-      userId: user.userId,
-      branchCode: user.branchCode || null
-    }
+      // 3. Store authenticated user information
+      sessionStorage.setItem(
+        'currentUser',
+        JSON.stringify(response.user)
+      )
 
-    // Demo authentication token
-    const token = 'demo-auth-token'
+      sessionStorage.setItem(
+        'authToken',
+        response.token
+      )
 
-    // Store authentication information
-    sessionStorage.setItem(
-      'currentUser',
-      JSON.stringify(currentUser)
-    )
+      if (response.refreshToken) {
+        sessionStorage.setItem(
+          'refreshToken',
+          response.refreshToken
+        )
+      }
 
-    sessionStorage.setItem(
-      'authToken',
-      token
-    )
+      // 4. Return response to LoginPage
+      return {
+        success: true,
+        user: response.user,
+        token: response.token,
+        role: response.role
+      }
 
-    // Return the exact structure expected by LoginPage.vue
-    return {
-      success: true,
-      user: currentUser,
-      token: token,
-      role: user.role
+    } catch (error) {
+
+      const message =
+        error.response?.data?.message ||
+        error.message ||
+        'Unable to authenticate. Please try again.'
+
+      throw new Error(message)
     }
   },
 
@@ -96,6 +81,7 @@ export const authService = {
   logout() {
     sessionStorage.removeItem('currentUser')
     sessionStorage.removeItem('authToken')
+    sessionStorage.removeItem('refreshToken')
   }
 
 }
