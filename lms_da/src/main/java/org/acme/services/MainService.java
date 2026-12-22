@@ -136,38 +136,41 @@ public class MainService {
         getGraphVendorCount(request)
     );
 
-    // 9. Call Activities
+  // 9, 10 and 11. Activity Lists
+if (activityDate != null) {
+
     response.setCallActivities(
         executeActivityQuery(
-            branchUserDashboardQuery
-                .getCallLAQry(request)
+            branchUserDashboardQuery.getCallLAQry(request)
                 .get("queryString"),
             branchCode,
             activityDate
         )
     );
 
-    // 10. Email Activities
     response.setEmailActivities(
         executeActivityQuery(
-            branchUserDashboardQuery
-                .getEmailLAQry(request)
+            branchUserDashboardQuery.getEmailLAQry(request)
                 .get("queryString"),
             branchCode,
             activityDate
         )
     );
 
-    //11. Visit Activities
     response.setVisitActivities(
         executeActivityQuery(
-            branchUserDashboardQuery
-                .getVisitLAQry(request)
+            branchUserDashboardQuery.getVisitLAQry(request)
                 .get("queryString"),
             branchCode,
             activityDate
         )
     );
+
+} else {
+    response.setCallActivities(new ArrayList<>());
+    response.setEmailActivities(new ArrayList<>());
+    response.setVisitActivities(new ArrayList<>());
+}
 
     logger.info("Branch User Dashboard database operations completed successfully");
 
@@ -712,88 +715,67 @@ statement.setString(index++, request.getBRANCH_CODE());
 
             while (rs.next()) {
 
-                custInfoSearchResponseDTO response =
-                        new custInfoSearchResponseDTO();
+                
+custInfoSearchResponseDTO response =
+        new custInfoSearchResponseDTO();
 
-                response.setLEAD_ID(rs.getLong("LEAD_ID"));
-                response.setREPORT_ID(rs.getLong("REPORT_ID"));
-                response.setLEAD_AVENUE_ID(
-                        rs.getLong("LEAD_AVENUE_ID")
-                );
+response.setLEAD_ID(rs.getLong("LEAD_ID"));
+response.setREPORT_ID(rs.getLong("REPORT_ID"));
 
-                response.setBRANCH_CODE(rs.getString("BRANCH_CODE"));
-                response.setCUSTOMER_NAME(rs.getString("CUSTOMER_NAME"));
-                response.setCONTACT_NO(rs.getString("CONTACT_NO"));
-                response.setEMAIL(rs.getString("EMAIL"));
-                response.setCURRENT_ADDRESS(rs.getString("CURRENT_ADDRESS"));
-                response.setCURRENT_CITY(rs.getString("CURRENT_CITY"));
+response.setLEAD_AVENUE(
+        rs.getString("LEAD_AVENUE")
+);
 
-                Timestamp visitTimestamp =
-                        rs.getTimestamp("VISIT_DATETIME");
+response.setBRANCH_CODE(rs.getString("BRANCH_CODE"));
 
-                if (visitTimestamp != null) {
-                    response.setVISIT_DATETIME(
-                            visitTimestamp.toLocalDateTime().toLocalDate()
-                    );
-                }
+response.setCUSTOMER_NAME(rs.getString("CUSTOMER_NAME"));
+response.setCONTACT_NO(rs.getString("CONTACT_NO"));
+response.setEMAIL(rs.getString("EMAIL"));
+response.setCURRENT_ADDRESS(rs.getString("CURRENT_ADDRESS"));
+response.setCURRENT_CITY(rs.getString("CURRENT_CITY"));
 
-                response.setBUSINESS_TYPE_ID(
-                        getNullableInteger(rs, "BUSINESS_TYPE_ID")
-                );
-                response.setCUSTOMER_CATEGORY_ID(
-                        getNullableInteger(rs, "CUSTOMER_CATEGORY_ID")
-                );
-                response.setVISIT_PURPOSE_ID(
-                        getNullableInteger(rs, "VISIT_PURPOSE_ID")
-                );
-                response.setPERSONS_VISITING_ID(
-                        getNullableInteger(rs, "PERSONS_VISITING_ID")
-                );
-                response.setCUSTOMER_TYPE_ID(
-                        getNullableInteger(rs, "CUSTOMER_TYPE_ID")
-                );
+Timestamp visitTimestamp = rs.getTimestamp("VISIT_DATETIME");
 
-                response.setBANKING_WITH(rs.getString("BANKING_WITH"));
-                response.setKEY_PERSONS_MET(rs.getString("KEY_PERSONS_MET"));
-                response.setACCOUNT_NUMBER(rs.getString("ACCOUNT_NUMBER"));
-                response.setOTHER_BANKS_FACILITIES(
-                        rs.getString("OTHER_BANKS_FACILITIES")
-                );
-                response.setPREMISES_ADDRESS(
-                        rs.getString("PREMISES_ADDRESS")
-                );
-                response.setINDUSTRY_SECTOR(rs.getString("INDUSTRY_SECTOR"));
+if (visitTimestamp != null) {
+    response.setVISIT_DATETIME(
+            visitTimestamp.toLocalDateTime().toLocalDate()
+    );
+}
 
-                response.setCLASSIFICATION_ID(
-                        getNullableInteger(rs, "CLASSIFICATION_ID")
-                );
+response.setBUSINESS_TYPE(rs.getString("BUSINESS_TYPE"));
+response.setCUSTOMER_CATEGORY(rs.getString("CUSTOMER_CATEGORY"));
+response.setVISIT_PURPOSE(rs.getString("VISIT_PURPOSE"));
+response.setPERSONS_VISITING(rs.getString("PERSONS_VISITING"));
+response.setCUSTOMER_TYPE(rs.getString("CUSTOMER_TYPE"));
 
-                response.setNEXT_VISIT_DEPT(
-                        rs.getString("NEXT_VISIT_DEPT")
-                );
-                response.setNEXT_VISIT_OFFICIALS(
-                        rs.getString("NEXT_VISIT_OFFICIALS")
-                );
-                response.setKEY_SUPPLIER(rs.getString("KEY_SUPPLIER"));
-                response.setKEY_BUYER(rs.getString("KEY_BUYER"));
-                response.setREFERRAL_NAME(rs.getString("REFERRAL_NAME"));
-                response.setREFERRAL_NUMBER(rs.getString("REFERRAL_NUMBER"));
-                response.setVISIT_SUMMARY(rs.getString("VISIT_SUMMARY"));
+response.setBANKING_WITH(rs.getString("BANKING_WITH"));
+response.setKEY_PERSONS_MET(rs.getString("KEY_PERSONS_MET"));
+response.setACCOUNT_NUMBER(rs.getString("ACCOUNT_NUMBER"));
+response.setOTHER_BANKS_FACILITIES(
+        rs.getString("OTHER_BANKS_FACILITIES")
+);
+response.setPREMISES_ADDRESS(rs.getString("PREMISES_ADDRESS"));
+response.setINDUSTRY_SECTOR(rs.getString("INDUSTRY_SECTOR"));
 
-                response.setSTATUS_ID(
-                        getNullableLong(rs, "STATUS_ID")
-                );
-                response.setASSIGN_STATUS_ID(
-                        getNullableLong(rs, "ASSIGN_STATUS_ID")
-                );
+response.setCLASSIFICATION(rs.getString("CLASSIFICATION"));
 
-                response.setCNIC(rs.getString("CNIC"));
-                response.setACCOUNT_TITLE(rs.getString("ACCOUNT_TITLE"));
-                response.setCREATED_BY(
-                        getNullableLong(rs, "CREATED_BY")
-                );
+response.setNEXT_VISIT_DEPT(rs.getString("NEXT_VISIT_DEPT"));
+response.setNEXT_VISIT_OFFICIALS(rs.getString("NEXT_VISIT_OFFICIALS"));
 
-                results.add(response);
+response.setKEY_SUPPLIER(rs.getString("KEY_SUPPLIER"));
+response.setKEY_BUYER(rs.getString("KEY_BUYER"));
+response.setREFERRAL_NAME(rs.getString("REFERRAL_NAME"));
+response.setREFERRAL_NUMBER(rs.getString("REFERRAL_NUMBER"));
+response.setVISIT_SUMMARY(rs.getString("VISIT_SUMMARY"));
+
+response.setSTATUS(rs.getString("STATUS"));
+response.setASSIGN_STATUS(rs.getString("ASSIGN_STATUS"));
+
+response.setCNIC(rs.getString("CNIC"));
+response.setACCOUNT_TITLE(rs.getString("ACCOUNT_TITLE"));
+
+results.add(response);
+
             }
         }
     }

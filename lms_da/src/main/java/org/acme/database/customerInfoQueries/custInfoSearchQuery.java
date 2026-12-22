@@ -15,32 +15,72 @@ public class custInfoSearchQuery {
 
         StringBuilder query = new StringBuilder(
             "SELECT " +
-            "l.LEAD_ID, cvr.REPORT_ID, l.LEAD_AVENUE_ID, " +
-            "b.BRANCH_CODE, l.CUSTOMER_NAME, l.CONTACT_NO, " +
+            "l.LEAD_ID, cvr.REPORT_ID, " +
+            "avenue.LOV_VALUE AS LEAD_AVENUE, " +
+            "b.BRANCH_CODE, " +
+            "l.CUSTOMER_NAME, l.CONTACT_NO, " +
             "l.EMAIL, l.CURRENT_ADDRESS, l.CURRENT_CITY, " +
-            "cvr.VISIT_DATETIME, cvr.BUSINESS_TYPE_ID, " +
-            "cvr.CUSTOMER_CATEGORY_ID, cvr.VISIT_PURPOSE_ID, " +
-            "cvr.PERSONS_VISITING_ID, cvr.CUSTOMER_TYPE_ID, " +
+            "cvr.VISIT_DATETIME, " +
+            "business.LOV_VALUE AS BUSINESS_TYPE, " +
+            "category.LOV_VALUE AS CUSTOMER_CATEGORY, " +
+            "purpose.LOV_VALUE AS VISIT_PURPOSE, " +
+            "visiting.LOV_VALUE AS PERSONS_VISITING, " +
+            "customerType.LOV_VALUE AS CUSTOMER_TYPE, " +
             "cvr.BANKING_WITH, cvr.KEY_PERSONS_MET, " +
             "l.ACCOUNT_NUMBER, cvr.OTHER_BANKS_FACILITIES, " +
             "cvr.PREMISES_ADDRESS, cvr.INDUSTRY_SECTOR, " +
-            "cvr.CLASSIFICATION_ID, cvr.NEXT_VISIT_DEPT, " +
-            "cvr.NEXT_VISIT_OFFICIALS, cvr.KEY_SUPPLIER, " +
-            "cvr.KEY_BUYER, cvr.REFERRAL_NAME, " +
-            "cvr.REFERRAL_NUMBER, cvr.VISIT_SUMMARY, " +
-            "l.STATUS_ID, l.ASSIGN_STATUS_ID, " +
+            "classification.LOV_VALUE AS CLASSIFICATION, " +
+            "cvr.NEXT_VISIT_DEPT, cvr.NEXT_VISIT_OFFICIALS, " +
+            "cvr.KEY_SUPPLIER, cvr.KEY_BUYER, " +
+            "cvr.REFERRAL_NAME, cvr.REFERRAL_NUMBER, " +
+            "cvr.VISIT_SUMMARY, " +
+            "status.NAME AS STATUS, " +
+            "assign.LOV_VALUE AS ASSIGN_STATUS, " +
             "l.CNIC, l.ACCOUNT_TITLE, l.CREATED_BY " +
+
             "FROM LMS.LEADS l " +
+
             "INNER JOIN LMS.CUSTOMER_VISIT_REPORTS cvr " +
             "ON l.LEAD_ID = cvr.LEAD_ID " +
+
             "INNER JOIN LMS.BRANCHES b " +
             "ON l.BRANCH_ID = b.BRANCH_ID " +
+
+            "LEFT JOIN LMS.LOV_MASTER avenue " +
+            "ON l.LEAD_AVENUE_ID = avenue.LOV_ID " +
+
+            "LEFT JOIN LMS.LOV_MASTER assign " +
+            "ON l.ASSIGN_STATUS_ID = assign.LOV_ID " +
+
+            "LEFT JOIN LMS.LEAD_STATUS status " +
+            "ON l.STATUS_ID = status.STATUS_ID " +
+
+            "LEFT JOIN LMS.LOV_MASTER business " +
+            "ON cvr.BUSINESS_TYPE_ID = business.LOV_ID " +
+
+            "LEFT JOIN LMS.LOV_MASTER category " +
+            "ON cvr.CUSTOMER_CATEGORY_ID = category.LOV_ID " +
+
+            "LEFT JOIN LMS.LOV_MASTER purpose " +
+            "ON cvr.VISIT_PURPOSE_ID = purpose.LOV_ID " +
+
+            "LEFT JOIN LMS.LOV_MASTER visiting " +
+            "ON cvr.PERSONS_VISITING_ID = visiting.LOV_ID " +
+
+            "LEFT JOIN LMS.LOV_MASTER customerType " +
+            "ON cvr.CUSTOMER_TYPE_ID = customerType.LOV_ID " +
+
+            "LEFT JOIN LMS.LOV_MASTER classification " +
+            "ON cvr.CLASSIFICATION_ID = classification.LOV_ID " +
+
             "WHERE b.BRANCH_CODE = ? "
         );
 
         if (request.getCUSTOMER_NAME() != null
                 && !request.getCUSTOMER_NAME().trim().isEmpty()) {
-            query.append(" AND UPPER(l.CUSTOMER_NAME) LIKE UPPER(?) ");
+            query.append(
+                " AND UPPER(l.CUSTOMER_NAME) LIKE UPPER(?) "
+            );
         }
 
         if (request.getLEAD_ID() != null) {

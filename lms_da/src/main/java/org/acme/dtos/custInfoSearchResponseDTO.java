@@ -14,7 +14,7 @@ public class custInfoSearchResponseDTO {
 
     private Long REPORT_ID;
    
-    private Long LEAD_AVENUE_ID;
+    private String LEAD_AVENUE;
 
     private String BRANCH_CODE;
 
@@ -30,15 +30,15 @@ public class custInfoSearchResponseDTO {
 
     private LocalDate VISIT_DATETIME;
 
-    private Integer BUSINESS_TYPE_ID;
+    private String BUSINESS_TYPE;
 
-    private Integer CUSTOMER_CATEGORY_ID;
+    private String CUSTOMER_CATEGORY;
 
-    private Integer VISIT_PURPOSE_ID;
+    private String VISIT_PURPOSE;
 
-    private Integer PERSONS_VISITING_ID;
+    private String PERSONS_VISITING;
 
-    private Integer CUSTOMER_TYPE_ID;
+    private String CUSTOMER_TYPE;
 
     private String BANKING_WITH;
 
@@ -52,7 +52,7 @@ public class custInfoSearchResponseDTO {
 
     private String INDUSTRY_SECTOR;
 
-    private Integer CLASSIFICATION_ID;
+    private String CLASSIFICATION;
 
     private String NEXT_VISIT_DEPT;
 
@@ -70,19 +70,46 @@ public class custInfoSearchResponseDTO {
 
     private String VISIT_SUMMARY;
 
-    private Long STATUS_ID;
+    private String STATUS;
 
-    private Long ASSIGN_STATUS_ID;
+    private String ASSIGN_STATUS;
 
     private String CNIC;
     
     private String ACCOUNT_TITLE;
 
-// Temporary for backend testing.
-// Later, derive this from the authenticated user.
-    private Long CREATED_BY;
+    public Long getLEAD_ID() {
+        return LEAD_ID;
+    }
 
-    
+    public void setLEAD_ID(Long lEAD_ID) {
+        LEAD_ID = lEAD_ID;
+    }
+
+    public Long getREPORT_ID() {
+        return REPORT_ID;
+    }
+
+    public void setREPORT_ID(Long rEPORT_ID) {
+        REPORT_ID = rEPORT_ID;
+    }
+
+    public String getLEAD_AVENUE() {
+        return LEAD_AVENUE;
+    }
+
+    public void setLEAD_AVENUE(String lEAD_AVENUE) {
+        LEAD_AVENUE = lEAD_AVENUE;
+    }
+
+    public String getBRANCH_CODE() {
+        return BRANCH_CODE;
+    }
+
+    public void setBRANCH_CODE(String bRANCH_CODE) {
+        BRANCH_CODE = bRANCH_CODE;
+    }
+
     public String getCUSTOMER_NAME() {
         return CUSTOMER_NAME;
     }
@@ -131,60 +158,44 @@ public class custInfoSearchResponseDTO {
         VISIT_DATETIME = vISIT_DATETIME;
     }
 
-    public Integer getBUSINESS_TYPE_ID() {
-        return BUSINESS_TYPE_ID;
+    public String getBUSINESS_TYPE() {
+        return BUSINESS_TYPE;
     }
 
-    public void setBUSINESS_TYPE_ID(Integer bUSINESS_TYPE_ID) {
-        BUSINESS_TYPE_ID = bUSINESS_TYPE_ID;
+    public void setBUSINESS_TYPE(String bUSINESS_TYPE) {
+        BUSINESS_TYPE = bUSINESS_TYPE;
     }
 
-    public Integer getCUSTOMER_CATEGORY_ID() {
-        return CUSTOMER_CATEGORY_ID;
+    public String getCUSTOMER_CATEGORY() {
+        return CUSTOMER_CATEGORY;
     }
 
-    public Long getLEAD_ID() {
-        return LEAD_ID;
+    public void setCUSTOMER_CATEGORY(String cUSTOMER_CATEGORY) {
+        CUSTOMER_CATEGORY = cUSTOMER_CATEGORY;
     }
 
-    public void setLEAD_ID(Long lEAD_ID) {
-        LEAD_ID = lEAD_ID;
+    public String getVISIT_PURPOSE() {
+        return VISIT_PURPOSE;
     }
 
-    public Long getREPORT_ID() {
-        return REPORT_ID;
+    public void setVISIT_PURPOSE(String vISIT_PURPOSE) {
+        VISIT_PURPOSE = vISIT_PURPOSE;
     }
 
-    public void setREPORT_ID(Long rEPORT_ID) {
-        REPORT_ID = rEPORT_ID;
+    public String getPERSONS_VISITING() {
+        return PERSONS_VISITING;
     }
 
-    public void setCUSTOMER_CATEGORY_ID(Integer cUSTOMER_CATEGORY_ID) {
-        CUSTOMER_CATEGORY_ID = cUSTOMER_CATEGORY_ID;
+    public void setPERSONS_VISITING(String pERSONS_VISITING) {
+        PERSONS_VISITING = pERSONS_VISITING;
     }
 
-    public Integer getVISIT_PURPOSE_ID() {
-        return VISIT_PURPOSE_ID;
+    public String getCUSTOMER_TYPE() {
+        return CUSTOMER_TYPE;
     }
 
-    public void setVISIT_PURPOSE_ID(Integer vISIT_PURPOSE_ID) {
-        VISIT_PURPOSE_ID = vISIT_PURPOSE_ID;
-    }
-
-    public Integer getPERSONS_VISITING_ID() {
-        return PERSONS_VISITING_ID;
-    }
-
-    public void setPERSONS_VISITING_ID(Integer pERSONS_VISITING_ID) {
-        PERSONS_VISITING_ID = pERSONS_VISITING_ID;
-    }
-
-    public Integer getCUSTOMER_TYPE_ID() {
-        return CUSTOMER_TYPE_ID;
-    }
-
-    public void setCUSTOMER_TYPE_ID(Integer cUSTOMER_TYPE_ID) {
-        CUSTOMER_TYPE_ID = cUSTOMER_TYPE_ID;
+    public void setCUSTOMER_TYPE(String cUSTOMER_TYPE) {
+        CUSTOMER_TYPE = cUSTOMER_TYPE;
     }
 
     public String getBANKING_WITH() {
@@ -235,12 +246,12 @@ public class custInfoSearchResponseDTO {
         INDUSTRY_SECTOR = iNDUSTRY_SECTOR;
     }
 
-    public Integer getCLASSIFICATION_ID() {
-        return CLASSIFICATION_ID;
+    public String getCLASSIFICATION() {
+        return CLASSIFICATION;
     }
 
-    public void setCLASSIFICATION_ID(Integer cLASSIFICATION_ID) {
-        CLASSIFICATION_ID = cLASSIFICATION_ID;
+    public void setCLASSIFICATION(String cLASSIFICATION) {
+        CLASSIFICATION = cLASSIFICATION;
     }
 
     public String getNEXT_VISIT_DEPT() {
@@ -307,36 +318,20 @@ public class custInfoSearchResponseDTO {
         VISIT_SUMMARY = vISIT_SUMMARY;
     }
 
-    public Long getLEAD_AVENUE_ID() {
-        return LEAD_AVENUE_ID;
+    public String getSTATUS() {
+        return STATUS;
     }
 
-    public void setLEAD_AVENUE_ID(Long LEAD_AVENUE_ID) {
-        this.LEAD_AVENUE_ID = LEAD_AVENUE_ID;
+    public void setSTATUS(String sTATUS) {
+        STATUS = sTATUS;
     }
 
-    public String getBRANCH_CODE() {
-        return BRANCH_CODE;
+    public String getASSIGN_STATUS() {
+        return ASSIGN_STATUS;
     }
 
-    public void setBRANCH_CODE(String BRANCH_CODE) {
-        this.BRANCH_CODE = BRANCH_CODE;
-    }
-
-    public Long getSTATUS_ID() {
-        return STATUS_ID;
-    }
-
-    public void setSTATUS_ID(Long sTATUS_ID) {
-        STATUS_ID = sTATUS_ID;
-    }
-
-    public Long getASSIGN_STATUS_ID() {
-        return ASSIGN_STATUS_ID;
-    }
-
-    public void setASSIGN_STATUS_ID(Long aSSIGN_STATUS_ID) {
-        ASSIGN_STATUS_ID = aSSIGN_STATUS_ID;
+    public void setASSIGN_STATUS(String aSSIGN_STATUS) {
+        ASSIGN_STATUS = aSSIGN_STATUS;
     }
 
     public String getCNIC() {
@@ -354,14 +349,5 @@ public class custInfoSearchResponseDTO {
     public void setACCOUNT_TITLE(String aCCOUNT_TITLE) {
         ACCOUNT_TITLE = aCCOUNT_TITLE;
     }
-
-    public Long getCREATED_BY() {
-        return CREATED_BY;
-    }
-
-    public void setCREATED_BY(Long cREATED_BY) {
-        CREATED_BY = cREATED_BY;
-    }
-
     
 }
