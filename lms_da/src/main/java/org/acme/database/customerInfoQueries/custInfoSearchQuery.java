@@ -20,6 +20,7 @@ public class custInfoSearchQuery {
             "b.BRANCH_CODE, " +
             "l.CUSTOMER_NAME, l.CONTACT_NO, " +
             "l.EMAIL, l.CURRENT_ADDRESS, l.CURRENT_CITY, " +
+            "l.REMARKS, " +
             "cvr.VISIT_DATETIME, " +
             "business.LOV_VALUE AS BUSINESS_TYPE, " +
             "category.LOV_VALUE AS CUSTOMER_CATEGORY, " +

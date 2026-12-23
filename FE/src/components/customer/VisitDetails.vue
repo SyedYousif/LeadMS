@@ -7,6 +7,11 @@ const props = defineProps({
   }
 })
 
+function updateLov(field, event) {
+  const value = event.target.value;
+  update(field, value === "" ? null : Number(value));
+}
+
 const emit = defineEmits(['update:modelValue'])
 
 function update(field, value) {
@@ -42,19 +47,38 @@ function update(field, value) {
       </div>
 
       <div class="field">
+        <label>Customer Type</label>
+        <select
+          :value="modelValue.customerType"
+          @change="updateLov('customerType', $event)"
+        >
+          <option value="">Select Customer Type</option>
+          <option :value="17">Retail - NTB</option>
+          <option :value="18">SME - NTB</option>
+          <option :value="19">Commercial - NTB</option>
+          <option :value="20">Corporate - NTB</option>
+          <option :value="21">Retail - ETB</option>
+          <option :value="22">SME - ETB</option>
+          <option :value="23">Commercial - ETB</option>
+          <option :value="24">Corporate - ETB</option>
+        </select>
+      </div>
+
+      <div class="field">
         <label>Type of Business</label>
         <select
           :value="modelValue.businessType"
-          @change="update('businessType', $event.target.value)"
+          @change="updateLov('businessType', $event)"
         >
-          <option value="">Select</option>
-          <option>Manufacturing</option>
-          <option>Trading</option>
-          <option>Services</option>
-          <option>Retail</option>
-          <option>Wholesale</option>
-          <option>Agriculture</option>
-          <option>Other</option>
+          <option value="">Select Business Type</option>
+          <option :value="9">Wholesaler</option>
+          <option :value="10">Manufacturer</option>
+          <option :value="11">Local Trader</option>
+          <option :value="12">Foreign Trader - Importer</option>
+          <option :value="13">Foreign Trader - Exporter</option>
+          <option :value="14">Retailer</option>
+          <option :value="15">Services</option>
+          <option :value="16">Other</option>
         </select>
       </div>
 
@@ -62,15 +86,14 @@ function update(field, value) {
         <label>Customer Category</label>
         <select
           :value="modelValue.customerCategory"
-          @change="update('customerCategory', $event.target.value)"
+          @change="updateLov('customerCategory', $event)"
         >
-          <option value="">Select</option>
-          <option>Individual</option>
-          <option>Sole Proprietorship</option>
-          <option>Partnership</option>
-          <option>Private Limited</option>
-          <option>Public Limited</option>
-          <option>Other</option>
+          <option value="">Select Customer Category</option>
+          <option :value="25">Individual</option>
+          <option :value="26">Sole Proprietor</option>
+          <option :value="27">Partnership</option>
+          <option :value="28">Company</option>
+          <option :value="29">Other</option>
         </select>
       </div>
 
@@ -78,31 +101,102 @@ function update(field, value) {
         <label>Visit Purpose</label>
         <select
           :value="modelValue.visitPurpose"
-          @change="update('visitPurpose', $event.target.value)"
+          @change="updateLov('visitPurpose', $event)"
         >
-          <option value="">Select</option>
-          <option>New Business</option>
-          <option>Relationship Building</option>
-          <option>Account Opening</option>
-          <option>Follow Up</option>
-          <option>Product Discussion</option>
-          <option>Other</option>
+          <option value="">Select Visit Purpose</option>
+          <option :value="30">Customer Request</option>
+          <option :value="31">To Enhance Business</option>
+          <option :value="32">Courtesy Call</option>
+          <option :value="33">Follow-up Meeting</option>
+          <option :value="34">Meeting with Senior Executives</option>
         </select>
       </div>
 
       <div class="field">
-        <label>Financial Rating from the Bank</label>
+        <label>Financial Classification</label>
         <select
           :value="modelValue.financialRating"
-          @change="update('financialRating', $event.target.value)"
+          @change="updateLov('financialRating', $event)"
         >
-          <option value="">Select</option>
-          <option>Excellent</option>
-          <option>Good</option>
-          <option>Average</option>
-          <option>Below Average</option>
-          <option>Not Rated</option>
+          <option value="">Select Classification</option>
+          <option :value="35">Deposit</option>
+          <option :value="36">Financing</option>
+          <option :value="37">Trade</option>
+          <option :value="38">Deposit, Financing</option>
+          <option :value="39">Deposit, Financing, Trade</option>
+          <option :value="40">Financing, Trade</option>
+          <option :value="41">Deposit, Trade</option>
         </select>
+      </div>
+
+      <div class="field">
+        <label>Persons Visiting</label>
+        <select
+          :value="modelValue.personsVisiting"
+          @change="updateLov('personsVisiting', $event)"
+        >
+          <option value="">Select Persons Visiting</option>
+          <option :value="42">Zonal Head</option>
+          <option :value="43">Zonal Head & Area Chief</option>
+          <option :value="44">Zonal Head, Area Chief & Area Manager</option>
+          <option :value="45">Zonal Head & Area Manager</option>
+          <option :value="46">Zonal Head & Area Manager, Credit</option>
+          <option :value="47">Zonal Head & Area Manager, Trade</option>
+          <option :value="48">Zonal Head, Area Chief, Area Manager & Branch Manager</option>
+          <option :value="49">Zonal Head, Area Manager & Branch Manager</option>
+          <option :value="50">Area Manager & Branch Manager</option>
+          <option :value="51">Branch Manager & Credit</option>
+          <option :value="52">Branch Manager & Trade</option>
+          <option :value="53">Branch Manager & Leasing</option>
+          <option :value="54">Branch Manager & Agriculture</option>
+          <option :value="55">Branch Manager & Consumer</option>
+          <option :value="56">Branch Manager & Cash Management</option>
+          <option :value="57">Branch Manager & Employee Banking</option>
+          <option :value="58">Branch Manager & Relationship Manager</option>
+          <option :value="59">Branch Manager, Relationship Manager & BDO</option>
+          <option :value="60">Branch Manager & BDO</option>
+          <option :value="61">Branch Manager</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Industry Sector</label>
+        <input
+          type="text"
+          :value="modelValue.industrySector"
+          placeholder="Enter Industry Sector"
+          @input="update('industrySector', $event.target.value)"
+        />
+      </div>
+
+      <div class="field">
+        <label>Key Persons Met</label>
+        <input
+          type="text"
+          :value="modelValue.keyPersonsMet"
+          placeholder="Enter Key Persons Met"
+          @input="update('keyPersonsMet', $event.target.value)"
+        />
+      </div>
+
+      <div class="field">
+        <label>Banking With</label>
+        <input
+          type="text"
+          :value="modelValue.bankingWith"
+          placeholder="Enter Banking Details"
+          @input="update('bankingWith', $event.target.value)"
+        />
+      </div>
+
+      <div class="field">
+        <label>Other Banks Facilities</label>
+        <textarea
+          rows="3"
+          :value="modelValue.otherBanksFacilities"
+          placeholder="Enter Other Banks Facilities"
+          @input="update('otherBanksFacilities', $event.target.value)"
+        ></textarea>
       </div>
 
       <div class="field">
@@ -112,6 +206,26 @@ function update(field, value) {
           :value="modelValue.premisesAddress"
           @input="update('premisesAddress', $event.target.value)"
         ></textarea>
+      </div>
+
+      <div class="field">
+        <label>Next Visit Department</label>
+        <input
+          type="text"
+          :value="modelValue.nextVisitDept"
+          placeholder="Enter Next Visit Department"
+          @input="update('nextVisitDept', $event.target.value)"
+        />
+      </div>
+
+      <div class="field">
+        <label>Next Visit Officials</label>
+        <input
+          type="text"
+          :value="modelValue.nextVisitOfficials"
+          placeholder="Enter Next Visit Officials"
+          @input="update('nextVisitOfficials', $event.target.value)"
+        />
       </div>
 
       <div class="field">
@@ -139,6 +253,26 @@ function update(field, value) {
           :value="modelValue.visitSummary"
           @input="update('visitSummary', $event.target.value)"
         ></textarea>
+      </div>
+
+      <div class="field">
+        <label>Referral Name</label>
+        <input
+          type="text"
+          :value="modelValue.referralName"
+          placeholder="Enter Referral Name"
+          @input="update('referralName', $event.target.value)"
+        />
+      </div>
+
+      <div class="field">
+        <label>Referral Number</label>
+        <input
+          type="text"
+          :value="modelValue.referralNumber"
+          placeholder="Enter Referral Number"
+          @input="update('referralNumber', $event.target.value)"
+        />
       </div>
 
     </div>

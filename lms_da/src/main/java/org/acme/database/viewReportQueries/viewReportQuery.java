@@ -82,6 +82,10 @@ StringBuilder query = new StringBuilder(
             query.append(" AND l.STATUS_ID = ? ");
         }
 
+        if (request.getIS_SUBMITTED() != null) {
+            query.append(" AND l.IS_SUBMITTED = ? ");
+        }
+
         if (request.getCUSTOMER_NAME() != null
                 && !request.getCUSTOMER_NAME().trim().isEmpty()) {
             query.append(" AND UPPER(l.CUSTOMER_NAME) LIKE UPPER(?) ");

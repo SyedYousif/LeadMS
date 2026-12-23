@@ -35,10 +35,10 @@ function update(field, value) {
       <div class="field">
         <label>Account Title</label>
         <input
-          :value="modelValue.accountTitle"
-          placeholder="Account Title"
-          readonly
-        />
+  :value="modelValue.accountTitle"
+  placeholder="Enter Account Title"
+  @input="update('accountTitle', $event.target.value)"
+/>
       </div>
 
       <div class="field full">
@@ -62,6 +62,16 @@ function update(field, value) {
           @input="update('contactNumber', $event.target.value)"
         />
       </div>
+
+      <div class="field">
+  <label>CNIC</label>
+  <input
+    :value="modelValue.cnic"
+    placeholder="Enter CNIC"
+    maxlength="15"
+    @input="update('cnic', $event.target.value)"
+  />
+</div>
 
       <div class="field">
         <label>Email</label>
@@ -106,6 +116,20 @@ function update(field, value) {
       :model-value="modelValue"
       @update:model-value="emit('update:modelValue', $event)"
     />
+
+    <div class="remarks-section">
+  <h2>Lead Remarks</h2>
+
+  <div class="field">
+    <label>Remarks</label>
+    <textarea
+      rows="3"
+      :value="modelValue.remarks"
+      placeholder="Enter remarks about this lead"
+      @input="update('remarks', $event.target.value)"
+    ></textarea>
+  </div>
+</div>
 
   </div>
 </template>
@@ -194,4 +218,31 @@ h2:not(:first-child) {
     grid-column: auto;
   }
 }
+.remarks-section {
+  margin-top: 28px;
+}
+
+.remarks-section .field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.remarks-section label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #39485a;
+}
+
+.remarks-section textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d8dee7;
+  border-radius: 5px;
+  padding: 11px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+
 </style>

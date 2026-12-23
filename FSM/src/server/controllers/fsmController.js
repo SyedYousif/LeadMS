@@ -431,6 +431,305 @@ exports.handleFSMEvent = async (req, res) => {
         }
 
 
+// ==========================================
+// CUSTOMER INFORMATION - SEARCH
+// ==========================================
+if (
+    machine === "customerInformation" &&
+    event === "SEARCH_CUSTOMERS"
+) {
+    const accessToken = payload.accessToken;
+    const criteria = payload.criteria || {};
+
+    if (!accessToken) {
+        return res.status(401).json({
+            success: false,
+            message: "Access token is required."
+        });
+    }
+
+    // Convert frontend search criteria into the CAPI DTO format.
+    const searchRequest = {
+        CUSTOMER_NAME: criteria.customerName || null,
+        LEAD_ID: criteria.leadId
+            ? Number(criteria.leadId)
+            : null,
+        CNIC: criteria.cnic || null,
+        CONTACT_NO: criteria.contactNumber || null,
+        STATUS_ID: criteria.statusId
+            ? Number(criteria.statusId)
+            : null
+    };
+
+    // At least one search filter must be provided.
+    const hasFilter = Object.values(searchRequest).some(
+        value => value !== null && value !== ""
+    );
+
+    if (!hasFilter) {
+        return res.status(400).json({
+            success: false,
+            message: "Please provide at least one search filter."
+        });
+    }
+
+    try {
+        const searchResponse = await fetch(
+            `${CAPI_BASE_URL}/core-api/CustomerInformation?action=search`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${accessToken}`
+                },
+                body: JSON.stringify(searchRequest)
+            }
+        );
+
+        const searchData = await parseResponse(searchResponse);
+
+        if (!searchResponse.ok) {
+            return res.status(searchResponse.status).json({
+                success: false,
+                message:
+                    searchData.message ||
+                    searchData.error ||
+                    "Unable to search customer records."
+            });
+        }
+
+        return res.json({
+            success: true,
+            results: Array.isArray(searchData) ? searchData : []
+        });
+
+    } catch (error) {
+        console.error("Customer Information Search Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to search customer records."
+        });
+    }
+}
+
+
+
+// ==========================================
+// CUSTOMER INFORMATION - SAVE / SUBMIT
+// ==========================================
+if (
+    machine === "customerInformation" &&
+    (event === "SAVE_DRAFT" || event === "SUBMIT_LEAD")
+) {
+    const accessToken = payload.accessToken;
+    const record = payload.record;
+
+    if (!accessToken) {
+        return res.status(401).json({
+            success: false,
+            message: "Access token is required."
+        });
+    }
+
+    if (!record || typeof record !== "object" || Array.isArray(record)) {
+        return res.status(400).json({
+            success: false,
+            message: "Customer information record is required."
+        });
+    }
+
+    // Determine whether this is a draft or submitted lead.
+    const isSubmitted = event === "SUBMIT_LEAD" ? 1 : 0;
+
+    try {
+        const customerResponse = await fetch(
+            `${CAPI_BASE_URL}/core-api/CustomerInformation?action=create`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${accessToken}`
+                },
+                body: JSON.stringify({
+                    ...record,
+                    IS_SUBMITTED: isSubmitted
+                })
+            }
+        );
+
+        const customerData = await parseResponse(customerResponse);
+
+        if (!customerResponse.ok) {
+            return res.status(customerResponse.status).json({
+                success: false,
+                message:
+                    customerData.message ||
+                    customerData.error ||
+                    "Unable to save customer information."
+            });
+        }
+
+        return res.json({
+            success: true,
+            message: isSubmitted === 1
+                ? "Lead submitted successfully."
+                : "Lead saved successfully.",
+            isSubmitted,
+            record: customerData
+        });
+
+    } catch (error) {
+        console.error("Customer Information Save Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to process customer information."
+        });
+    }
+}
+
+
+// ==========================================
+// VIEW REPORT - BRANCH USER & HELPDESK
+// ==========================================
+if (
+    machine === "reports" &&
+    event === "LOAD_REPORT"
+) {
+    const accessToken = payload.accessToken;
+    const role = payload.role;
+    
+    if (!accessToken) {
+        return res.status(401).json({
+            success: false,
+            message: "Access token is required."
+        });
+    }
+
+    if (role !== "branch" && role !== "helpdesk") {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid View Report role."
+        });
+    }
+
+    const filters = payload;
+
+    // Convert frontend lead type into DB2 LOV IDs.
+    const leadAvenueMap = {
+        self: 1,
+        existing: 3
+    };
+
+    // Convert frontend status labels into DB2 status IDs.
+    const statusMap = {
+    "closed": 1,
+    "convert to client": 2,
+    "under follow up": 3
+};
+
+    const leadAvenueId = filters.leadType
+        ? leadAvenueMap[String(filters.leadType).trim().toLowerCase()] ?? null
+        : null;
+
+    const statusId = filters.status
+        ? statusMap[String(filters.status).trim().toLowerCase()] ?? null
+        : null;
+
+    if (filters.leadType && leadAvenueId === null) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid lead type."
+        });
+    }
+
+    if (filters.status && statusId === null) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid lead status."
+        });
+    }
+
+    // Construct the request expected by CAPI.
+    const reportRequest = {
+        LEAD_AVENUE_ID: leadAvenueId,
+        STATUS_ID: statusId,
+        LEAD_ID: filters.leadId
+            ? Number(filters.leadId)
+            : null,
+        CUSTOMER_NAME: filters.customer || null,
+        CONTACT_NO: filters.contactNumber || null,
+        CNIC: filters.cnic || null,
+        BRANCH_CODE: role === "helpdesk"
+            ? (filters.branchCode || null)
+            : null,
+        DateFrom: filters.dateFrom || null,
+        DateTo: filters.dateTo || null,
+
+        // Helpdesk: submitted records only.
+        // Branch: drafts and submitted records.
+        IS_SUBMITTED: role === "helpdesk" ? 1 : null
+    };
+
+    // Ensure at least one search filter is provided.
+    const hasFilter = Object.entries(reportRequest).some(
+        ([key, value]) =>
+            key !== "IS_SUBMITTED" &&
+            value !== null &&
+            value !== ""
+    );
+
+    if (!hasFilter) {
+        return res.status(400).json({
+            success: false,
+            message: "Please provide at least one search filter."
+        });
+    }
+
+    try {
+        const reportResponse = await fetch(
+            `${CAPI_BASE_URL}/core-api/ViewReport`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${accessToken}`
+                },
+                body: JSON.stringify(reportRequest)
+            }
+        );
+
+        const reportData = await parseResponse(reportResponse);
+
+        if (!reportResponse.ok) {
+            return res.status(reportResponse.status).json({
+                success: false,
+                message:
+                    reportData.message ||
+                    reportData.error ||
+                    "Unable to fetch View Report records."
+            });
+        }
+
+        return res.json({
+            success: true,
+            records: Array.isArray(reportData)
+                ? reportData
+                : []
+        });
+
+    } catch (error) {
+        console.error("View Report FSM Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to fetch View Report records."
+        });
+    }
+}
+
+
 
 
         // ==========================================

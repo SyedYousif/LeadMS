@@ -2,7 +2,7 @@
 <script setup>
 import { reactive, ref } from 'vue'
 
-const emit = defineEmits(['search'])
+const emit = defineEmits(['search', 'select-record'])
 
 const criteria = reactive({
   customerName: '',
@@ -16,16 +16,16 @@ const results = ref([])
 const searched = ref(false)
 
 function search() {
-  // Immediately show the Search Results section
-  searched.value = true;
-
-  // Clear previous results while searching
-  results.value = [];
+  searched.value = true
+  results.value = []
 
   emit('search', { ...criteria }, (records) => {
-    results.value = Array.isArray(records) ? records : [];
-    searched.value = true;
-  });
+    results.value = Array.isArray(records) ? records : []
+  })
+}
+
+function selectRecord(record) {
+  emit('select-record', record)
 }
 
 function clearSearch() {
@@ -41,6 +41,7 @@ function clearSearch() {
   searched.value = false
 }
 </script>
+
 
 <template>
   <section class="search-card">
@@ -103,7 +104,8 @@ function clearSearch() {
         Clear
       </button>
     </div>
-  <div v-if="searched" class="results-section">
+ 
+<div v-if="searched" class="results-section">
 
   <h3>Search Results</h3>
 
@@ -116,31 +118,49 @@ function clearSearch() {
     <table>
       <thead>
         <tr>
+          <th>Lead ID</th>
           <th>Customer Name</th>
           <th>Contact No.</th>
           <th>Lead Source</th>
           <th>Branch</th>
           <th>Status</th>
+          <th>Action</th>
         </tr>
       </thead>
 
       <tbody>
-        <tr v-for="(record, index) in results" :key="index">
-          <td>{{ record.customerName }}</td>
-          <td>{{ record.contactNumber }}</td>
+        <tr
+          v-for="record in results"
+          :key="record.LEAD_ID"
+        >
+          <td>{{ record.LEAD_ID }}</td>
+
+          <td>{{ record.CUSTOMER_NAME }}</td>
+
+          <td>{{ record.CONTACT_NO || '-' }}</td>
+
+          <td>{{ record.LEAD_AVENUE || '-' }}</td>
+
+          <td>{{ record.BRANCH_CODE || '-' }}</td>
+
+          <td>{{ record.STATUS || '-' }}</td>
+
           <td>
-            {{ record.leadSource === 'existing'
-              ? 'Existing Customer'
-              : 'Self Generated' }}
+            <button
+              type="button"
+              class="select-button"
+              @click="selectRecord(record)"
+            >
+              Select
+            </button>
           </td>
-          <td>{{ record.branchCode || '-' }}</td>
-          <td>{{ record.status || record.leadStatus || '-' }}</td>
         </tr>
       </tbody>
     </table>
   </div>
 
 </div>
+
 
   </section>
 </template>
@@ -207,6 +227,21 @@ h2 {
   font-size: 12px;
   cursor: pointer;
   font-weight: 600;
+}
+
+.select-button {
+  background: #294b70;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  padding: 7px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.select-button:hover {
+  background: #1d3855;
 }
 
 .search-button {

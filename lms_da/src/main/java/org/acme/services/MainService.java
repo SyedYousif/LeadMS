@@ -434,10 +434,15 @@ if (timestamp != null) {
 
 
     
+
 public customerInfoResponseDTO insertCustomerInformation(
         customerInfoRequestDTO request) throws Exception {
 
-    logger.info("Starting Customer Information creation in database");
+    logger.info("Starting Customer Information database operation");
+
+    if (request == null) {
+        throw new IllegalArgumentException("Customer information request cannot be empty");
+    }
 
     Connection connection = null;
 
@@ -446,174 +451,311 @@ public customerInfoResponseDTO insertCustomerInformation(
         connection.setAutoCommit(false);
 
         // =========================================
-        // STEP 1: Resolve BRANCH_ID using BRANCH_CODE
+        // STEP 1: RESOLVE BRANCH_ID
         // =========================================
 
+        if (request.getBRANCH_CODE() == null ||
+                request.getBRANCH_CODE().isBlank()) {
+            throw new IllegalArgumentException("Branch code is required");
+        }
+
         String branchQuery =
-            customerInfoQuery.getBranchIdByCodeQry(request)
-                .get("queryString");
+                customerInfoQuery.getBranchIdByCodeQry(request)
+                        .get("queryString");
 
         long branchId;
 
         try (PreparedStatement ps =
-                 connection.prepareStatement(branchQuery)) {
+                     connection.prepareStatement(branchQuery)) {
 
             ps.setString(1, request.getBRANCH_CODE());
 
             try (ResultSet rs = ps.executeQuery()) {
 
                 if (!rs.next()) {
-                    throw new SQLException(
-                        "Invalid BRANCH_CODE: " + request.getBRANCH_CODE()
-                    );
+                    throw new SQLException("Invalid branch code");
                 }
 
                 branchId = rs.getLong("BRANCH_ID");
 
                 if (rs.next()) {
-                    throw new SQLException(
-                        "Multiple branches found for BRANCH_CODE: "
-                        + request.getBRANCH_CODE()
-                    );
+                    throw new SQLException("Multiple branches found for branch code");
                 }
             }
         }
 
         // =========================================
-        // STEP 2: INSERT INTO LEADS
-        // Retrieve generated LEAD_ID
+        // STEP 2: VALIDATE REQUEST VALUES
         // =========================================
 
-        String leadQuery =
-            customerInfoQuery.insertLeadData(request)
-                .get("queryString");
+        Long leadId = request.getLEAD_ID();
+
+        int isSubmitted = request.getIS_SUBMITTED() == null
+                ? 0
+                : request.getIS_SUBMITTED();
+
+        if (isSubmitted != 0 && isSubmitted != 1) {
+            throw new IllegalArgumentException(
+                    "IS_SUBMITTED must be either 0 or 1");
+        }
+
+        Long assignStatusId = request.getASSIGN_STATUS_ID();
+
+        if (assignStatusId == null ||
+                (assignStatusId != 70L && assignStatusId != 71L)) {
+            throw new IllegalArgumentException(
+                    "ASSIGN_STATUS_ID must be either 70 or 71");
+        }
 
         long generatedLeadId;
+        Long generatedReportId = null;
 
-        try (PreparedStatement ps =
-                 connection.prepareStatement(
-                     leadQuery,
-                     new String[]{"LEAD_ID"})) {
+        // =========================================
+        // STEP 3: UPDATE EXISTING RECORD
+        // =========================================
 
-            ps.setLong(1, request.getLEAD_AVENUE_ID());
-            ps.setLong(2, branchId);
-            ps.setString(3, request.getCUSTOMER_NAME());
-            ps.setString(4, request.getCONTACT_NO());
-            ps.setString(5, request.getEMAIL());
-            ps.setString(6, request.getCURRENT_ADDRESS());
-            ps.setString(7, request.getCURRENT_CITY());
-            ps.setString(8, request.getCNIC());
-            ps.setString(9, request.getACCOUNT_NUMBER());
-            ps.setString(10, request.getACCOUNT_TITLE());
-            ps.setLong(11, request.getSTATUS_ID());
-            ps.setLong(12, request.getASSIGN_STATUS_ID());
-            ps.setLong(13, request.getCREATED_BY());
+        if (leadId != null) {
 
-            int leadRows = ps.executeUpdate();
+            logger.infof("Updating existing lead: %d", leadId);
 
-            if (leadRows != 1) {
-                throw new SQLException(
-                    "Lead insertion failed"
-                );
+            // Update LEADS
+            String updateLeadSql =
+                    customerInfoQuery.updateLeadData(request)
+                            .get("queryString");
+
+            try (PreparedStatement ps =
+                         connection.prepareStatement(updateLeadSql)) {
+
+                ps.setLong(1, request.getLEAD_AVENUE_ID());
+                ps.setString(2, request.getCUSTOMER_NAME());
+                ps.setString(3, request.getCONTACT_NO());
+                ps.setString(4, request.getEMAIL());
+                ps.setString(5, request.getCURRENT_ADDRESS());
+                ps.setString(6, request.getCURRENT_CITY());
+                ps.setString(7, request.getCNIC());
+                ps.setString(8, request.getACCOUNT_NUMBER());
+                ps.setString(9, request.getACCOUNT_TITLE());
+                ps.setLong(10, assignStatusId);
+                ps.setInt(11, isSubmitted);
+                ps.setString(12, request.getREMARKS());
+                ps.setLong(13, leadId);
+                ps.setLong(14, branchId);
+
+                int rows = ps.executeUpdate();
+
+                if (rows != 1) {
+                    throw new jakarta.ws.rs.ForbiddenException(
+                            "Lead not found or you are not authorized to update it");
+                }
             }
 
-            try (ResultSet generatedKeys = ps.getGeneratedKeys()) {
+            // Update CUSTOMER_VISIT_REPORTS
+            String updateReportSql =
+                    customerInfoQuery.updateCustomerData(request)
+                            .get("queryString");
 
-                if (!generatedKeys.next()) {
-                    throw new SQLException(
-                        "Unable to retrieve generated LEAD_ID"
-                    );
+            try (PreparedStatement ps =
+                         connection.prepareStatement(updateReportSql)) {
+
+                if (request.getVISIT_DATETIME() != null) {
+                    ps.setTimestamp(
+                            1,
+                            Timestamp.valueOf(request.getVISIT_DATETIME()));
+                } else {
+                    ps.setNull(1, Types.TIMESTAMP);
                 }
 
-                generatedLeadId = generatedKeys.getLong(1);
+                ps.setObject(2, request.getCUSTOMER_TYPE_ID());
+                ps.setObject(3, request.getBUSINESS_TYPE_ID());
+                ps.setObject(4, request.getCUSTOMER_CATEGORY_ID());
+                ps.setObject(5, request.getVISIT_PURPOSE_ID());
+                ps.setObject(6, request.getPERSONS_VISITING_ID());
+                ps.setObject(7, request.getCLASSIFICATION_ID());
+
+                ps.setString(8, request.getINDUSTRY_SECTOR());
+                ps.setString(9, request.getKEY_PERSONS_MET());
+                ps.setString(10, request.getBANKING_WITH());
+                ps.setString(11, request.getOTHER_BANKS_FACILITIES());
+                ps.setString(12, request.getPREMISES_ADDRESS());
+                ps.setString(13, request.getNEXT_VISIT_DEPT());
+                ps.setString(14, request.getNEXT_VISIT_OFFICIALS());
+                ps.setString(15, request.getKEY_SUPPLIER());
+                ps.setString(16, request.getKEY_BUYER());
+                ps.setString(17, request.getVISIT_SUMMARY());
+                ps.setString(18, request.getREFERRAL_NAME());
+                ps.setString(19, request.getREFERRAL_NUMBER());
+
+                ps.setLong(20, leadId);
+
+                int rows = ps.executeUpdate();
+
+                if (rows != 1) {
+                    throw new SQLException(
+                            "Customer visit report not found for this lead");
+                }
+            }
+
+            // Retrieve the existing REPORT_ID
+            String reportIdQuery =
+                    "SELECT REPORT_ID " +
+                    "FROM LMS.CUSTOMER_VISIT_REPORTS " +
+                    "WHERE LEAD_ID = ?";
+
+            try (PreparedStatement ps =
+                         connection.prepareStatement(reportIdQuery)) {
+
+                ps.setLong(1, leadId);
+
+                try (ResultSet rs = ps.executeQuery()) {
+
+                    if (!rs.next()) {
+                        throw new SQLException(
+                                "Unable to retrieve existing REPORT_ID");
+                    }
+
+                    generatedReportId = rs.getLong("REPORT_ID");
+
+                    if (rs.next()) {
+                        throw new SQLException(
+                                "Multiple visit reports found for this lead");
+                    }
+                }
+            }
+
+            generatedLeadId = leadId;
+
+        } else {
+
+            // =========================================
+            // STEP 4: INSERT NEW LEAD
+            // =========================================
+
+            logger.info("Creating a new lead");
+
+            String leadQuery =
+                    customerInfoQuery.insertLeadData(request)
+                            .get("queryString");
+
+            try (PreparedStatement ps =
+                         connection.prepareStatement(
+                                 leadQuery,
+                                 new String[]{"LEAD_ID"})) {
+
+                ps.setLong(1, request.getLEAD_AVENUE_ID());
+                ps.setLong(2, branchId);
+                ps.setString(3, request.getCUSTOMER_NAME());
+                ps.setString(4, request.getCONTACT_NO());
+                ps.setString(5, request.getEMAIL());
+                ps.setString(6, request.getCURRENT_ADDRESS());
+                ps.setString(7, request.getCURRENT_CITY());
+                ps.setString(8, request.getCNIC());
+                ps.setString(9, request.getACCOUNT_NUMBER());
+                ps.setString(10, request.getACCOUNT_TITLE());
+
+                // Every new lead starts Under Follow Up.
+                ps.setLong(11, 3L);
+
+                ps.setLong(12, assignStatusId);
+                ps.setInt(13, isSubmitted);
+                ps.setLong(14, request.getCREATED_BY());
+                ps.setString(15, request.getREMARKS());
+
+                int rows = ps.executeUpdate();
+
+                if (rows != 1) {
+                    throw new SQLException("Lead insertion failed");
+                }
+
+                try (ResultSet keys = ps.getGeneratedKeys()) {
+
+                    if (!keys.next()) {
+                        throw new SQLException(
+                                "Unable to retrieve generated LEAD_ID");
+                    }
+
+                    generatedLeadId = keys.getLong(1);
+                }
+            }
+
+            // =========================================
+            // STEP 5: INSERT CUSTOMER VISIT REPORT
+            // =========================================
+
+            String reportQuery =
+                    customerInfoQuery.insertCustomerData(request)
+                            .get("queryString");
+
+            try (PreparedStatement ps =
+                         connection.prepareStatement(
+                                 reportQuery,
+                                 new String[]{"REPORT_ID"})) {
+
+                ps.setLong(1, generatedLeadId);
+
+                if (request.getVISIT_DATETIME() != null) {
+                    ps.setTimestamp(
+                            2,
+                            Timestamp.valueOf(request.getVISIT_DATETIME()));
+                } else {
+                    ps.setNull(2, Types.TIMESTAMP);
+                }
+
+                ps.setObject(3, request.getCUSTOMER_TYPE_ID());
+                ps.setObject(4, request.getBUSINESS_TYPE_ID());
+                ps.setObject(5, request.getCUSTOMER_CATEGORY_ID());
+                ps.setObject(6, request.getVISIT_PURPOSE_ID());
+                ps.setObject(7, request.getPERSONS_VISITING_ID());
+                ps.setObject(8, request.getCLASSIFICATION_ID());
+
+                ps.setString(9, request.getINDUSTRY_SECTOR());
+                ps.setString(10, request.getKEY_PERSONS_MET());
+                ps.setString(11, request.getBANKING_WITH());
+                ps.setString(12, request.getOTHER_BANKS_FACILITIES());
+                ps.setString(13, request.getPREMISES_ADDRESS());
+                ps.setString(14, request.getNEXT_VISIT_DEPT());
+                ps.setString(15, request.getNEXT_VISIT_OFFICIALS());
+                ps.setString(16, request.getKEY_SUPPLIER());
+                ps.setString(17, request.getKEY_BUYER());
+                ps.setString(18, request.getVISIT_SUMMARY());
+                ps.setString(19, request.getREFERRAL_NAME());
+                ps.setString(20, request.getREFERRAL_NUMBER());
+
+                int rows = ps.executeUpdate();
+
+                if (rows != 1) {
+                    throw new SQLException(
+                            "Customer visit report insertion failed");
+                }
+
+                try (ResultSet keys = ps.getGeneratedKeys()) {
+
+                    if (!keys.next()) {
+                        throw new SQLException(
+                                "Unable to retrieve generated REPORT_ID");
+                    }
+
+                    generatedReportId = keys.getLong(1);
+                }
             }
         }
 
         // =========================================
-        // STEP 3: INSERT INTO CUSTOMER_VISIT_REPORTS
-        // Use generated LEAD_ID
-        // =========================================
-
-        String reportQuery =
-            customerInfoQuery.insertCustomerData(request)
-                .get("queryString");
-
-        long generatedReportId;
-
-        try (PreparedStatement ps =
-                 connection.prepareStatement(
-                     reportQuery,
-                     new String[]{"REPORT_ID"})) {
-
-            ps.setLong(1, generatedLeadId);
-
-            if (request.getVISIT_DATETIME() != null) {
-                ps.setTimestamp(
-                    2,
-                    java.sql.Timestamp.valueOf(
-                        request.getVISIT_DATETIME().atStartOfDay()
-                    )
-                );
-            } else {
-                ps.setNull(2, Types.TIMESTAMP);
-            }
-
-            ps.setObject(3, request.getCUSTOMER_TYPE_ID());
-            ps.setObject(4, request.getBUSINESS_TYPE_ID());
-            ps.setObject(5, request.getCUSTOMER_CATEGORY_ID());
-            ps.setObject(6, request.getVISIT_PURPOSE_ID());
-            ps.setObject(7, request.getPERSONS_VISITING_ID());
-            ps.setObject(8, request.getCLASSIFICATION_ID());
-
-            ps.setString(9, request.getINDUSTRY_SECTOR());
-            ps.setString(10, request.getKEY_PERSONS_MET());
-            ps.setString(11, request.getBANKING_WITH());
-            ps.setString(12, request.getOTHER_BANKS_FACILITIES());
-            ps.setString(13, request.getPREMISES_ADDRESS());
-            ps.setString(14, request.getNEXT_VISIT_DEPT());
-            ps.setString(15, request.getNEXT_VISIT_OFFICIALS());
-            ps.setString(16, request.getKEY_SUPPLIER());
-            ps.setString(17, request.getKEY_BUYER());
-            ps.setString(18, request.getVISIT_SUMMARY());
-            ps.setString(19, request.getREFERRAL_NAME());
-            ps.setString(20, request.getREFERRAL_NUMBER());
-
-            int reportRows = ps.executeUpdate();
-
-            if (reportRows != 1) {
-                throw new SQLException(
-                    "Customer visit report insertion failed"
-                );
-            }
-
-            try (ResultSet generatedKeys = ps.getGeneratedKeys()) {
-
-                if (!generatedKeys.next()) {
-                    throw new SQLException(
-                        "Unable to retrieve generated REPORT_ID"
-                    );
-                }
-
-                generatedReportId = generatedKeys.getLong(1);
-            }
-        }
-
-        // =========================================
-        // STEP 4: COMMIT BOTH INSERTS
+        // STEP 6: COMMIT TRANSACTION
         // =========================================
 
         connection.commit();
 
-        logger.info("Customer Information transaction committed successfully");
+        logger.infof(
+                "Customer Information transaction committed. LEAD_ID: %d, IS_SUBMITTED: %d",
+                generatedLeadId,
+                isSubmitted);
 
         customerInfoResponseDTO response =
-            new customerInfoResponseDTO();
+                new customerInfoResponseDTO();
 
         response.setLEAD_ID(generatedLeadId);
         response.setREPORT_ID(generatedReportId);
         response.setLEAD_AVENUE_ID(request.getLEAD_AVENUE_ID());
-
-        logger.info("Customer Information creation completed successfully");
 
         return response;
 
@@ -622,14 +764,13 @@ public customerInfoResponseDTO insertCustomerInformation(
         if (connection != null) {
             try {
                 connection.rollback();
+                logger.error("Customer Information transaction rolled back");
             } catch (SQLException rollbackException) {
-                logger.errorf(
-        "Customer Information creation failed. Exception: %s",
-        e.getClass().getSimpleName()
-);
                 e.addSuppressed(rollbackException);
             }
         }
+
+        logger.error("Customer Information database operation failed", e);
 
         throw e;
 
@@ -640,11 +781,12 @@ public customerInfoResponseDTO insertCustomerInformation(
                 connection.setAutoCommit(true);
                 connection.close();
             } catch (SQLException closeException) {
-                // Connection cleanup
+                logger.error("Database connection cleanup failed", closeException);
             }
         }
     }
 }
+
 
 public List<custInfoSearchResponseDTO> searchCustomerInformation(custInfoSearchRequestDTO request) throws Exception {
 
@@ -733,12 +875,13 @@ response.setCONTACT_NO(rs.getString("CONTACT_NO"));
 response.setEMAIL(rs.getString("EMAIL"));
 response.setCURRENT_ADDRESS(rs.getString("CURRENT_ADDRESS"));
 response.setCURRENT_CITY(rs.getString("CURRENT_CITY"));
+response.setREMARKS(rs.getString("REMARKS"));
 
 Timestamp visitTimestamp = rs.getTimestamp("VISIT_DATETIME");
 
 if (visitTimestamp != null) {
     response.setVISIT_DATETIME(
-            visitTimestamp.toLocalDateTime().toLocalDate()
+            visitTimestamp.toLocalDateTime()
     );
 }
 
@@ -1432,6 +1575,13 @@ if (request.getBRANCH_CODE() != null
                     request.getSTATUS_ID()
             );
         }
+
+        if (request.getIS_SUBMITTED() != null) {
+    statement.setInt(
+            index++,
+            request.getIS_SUBMITTED()
+    );
+}
 
         if (request.getCUSTOMER_NAME() != null
                 && !request.getCUSTOMER_NAME().trim().isEmpty()) {

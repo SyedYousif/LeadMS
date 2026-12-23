@@ -32,7 +32,7 @@
 </template>
 
 <script>
-import { computed, reactive, ref, onMounted } from 'vue'
+import { computed, reactive, ref, onMounted,watch } from 'vue'
 
 import ReportSearch from '../components/reports/ReportSearch.vue'
 import ReportResults from '../components/reports/ReportResults.vue'
@@ -52,7 +52,7 @@ const createEmptyFilters = () => ({
 
 export default {
   name: 'MegaSetViewReport',
-  emits: ["download-excel", "download-pdf"],
+ emits: ["download-excel", "download-pdf", "search"],
   components: {
     ReportSearch,
     ReportResults
@@ -62,7 +62,11 @@ export default {
     configObj: {
       type: Object,
       default: () => ({ componentProps: {} })
-    }
+    },
+    reportRecords: {
+  type: Array,
+  default: () => []
+}
   },
 
   setup(props, { emit }) {
@@ -86,6 +90,15 @@ const branchCode = computed(() =>
     const allLeads = ref([])
     const results = ref([])
     const searchPerformed = ref(false)
+
+    watch(
+  () => props.reportRecords,
+  (newRecords) => {
+    results.value = newRecords || [];
+    searchPerformed.value = true;
+    { immediate: true }
+  }
+);
 
     function readStorage(key) {
       try {
@@ -281,10 +294,10 @@ function getDateOffset(days) {
   }
 
   // All validations passed
-  loadLeads();
+  results.value = [];
+searchPerformed.value = false;
 
-  results.value = filteredLeads.value;
-  searchPerformed.value = true;
+emit("search", { ...filters.value });
 }
 
     function clearSearch() {

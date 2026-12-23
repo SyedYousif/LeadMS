@@ -21,6 +21,19 @@ public class viewReportRequestDTO {
 
     private Long LEAD_AVENUE_ID;
 
+    private Integer IS_SUBMITTED;
+
+    
+
+
+    public Integer getIS_SUBMITTED() {
+        return IS_SUBMITTED;
+    }
+
+    public void setIS_SUBMITTED(Integer iS_SUBMITTED) {
+        IS_SUBMITTED = iS_SUBMITTED;
+    }
+
     public String getCUSTOMER_NAME() {
         return CUSTOMER_NAME;
     }

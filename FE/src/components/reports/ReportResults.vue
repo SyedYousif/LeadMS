@@ -1,6 +1,9 @@
+
 <script setup>
 import { computed } from "vue";
+
 const emit = defineEmits(["download-excel", "download-pdf"]);
+
 const props = defineProps({
   records: {
     type: Array,
@@ -36,126 +39,200 @@ function formatDate(raw) {
   return date.toLocaleDateString();
 }
 
-function dateTime(record, dateKeys, timeKey) {
+function dateTime(record, dateKeys, timeKeys = []) {
   const date = formatDate(value(record, ...dateKeys));
-  const time = value(record, timeKey);
+  const time = value(record, ...timeKeys);
+
   return time !== "-" ? `${date} ${time}` : date;
 }
 
 function leadTypeName(record) {
-  if (record.leadSource === "existing") return "Existing Customer";
-  if (record.leadSource === "self") return "Self Generated";
-  return value(record, "leadTypeName");
+  const avenue = value(record, "leadTypeName", "LEAD_AVENUE");
+
+  if (avenue === "Existing Customer") {
+    return "Existing Customer";
+  }
+
+  if (
+    avenue === "Self-Generated" ||
+    avenue === "Self Generated"
+  ) {
+    return "Self Generated";
+  }
+
+  return avenue;
 }
 
 /* ---------- column definitions ---------- */
-/* Each column is defined once. Headers and cells both come from this map,
-   so they can't drift out of sync. */
 
 const COLUMNS = {
-  leadId: { label: "Lead ID", cell: (r) => value(r, "leadId", "id") },
+  leadId: {
+    label: "Lead ID",
+    cell: (r) => value(r, "leadId", "LEAD_ID", "id"),
+  },
+
   createdAt: {
     label: "Created Date",
-    cell: (r) => formatDate(value(r, "createdAt", "createdDate")),
+    cell: (r) =>
+      formatDate(value(r, "createdAt", "CREATED_AT", "createdDate")),
   },
-  leadTypeName: { label: "Lead Type Name", cell: leadTypeName },
+
+  leadTypeName: {
+    label: "Lead Type Name",
+    cell: leadTypeName,
+  },
+
   initiatorBranchCode: {
     label: "Initiator Branch Code",
-    cell: (r) => value(r, "initiatorBranchCode"),
+    cell: (r) => value(r, "initiatorBranchCode", "BRANCH_CODE"),
   },
+
   customerName: {
     label: "Customer Name",
-    cell: (r) => value(r, "customerName"),
+    cell: (r) => value(r, "customerName", "CUSTOMER_NAME"),
   },
+
   contactNumber: {
     label: "Contact Number",
-    cell: (r) => value(r, "contactNumber"),
+    cell: (r) => value(r, "contactNumber", "CONTACT_NO"),
   },
-  leadType: { label: "Lead Type", cell: (r) => value(r, "leadType") },
+
+  leadType: {
+    label: "Lead Type",
+    cell: (r) => value(r, "leadType", "LEAD_AVENUE"),
+  },
+
   leadStatus: {
     label: "Lead Status",
-    cell: (r) => value(r, "leadStatus", "status"),
+    cell: (r) => value(r, "leadStatus", "STATUS"),
   },
-  status: { label: "Status", cell: (r) => value(r, "leadStatus", "status") },
+
+  status: {
+    label: "Status",
+    cell: (r) => value(r, "leadStatus", "STATUS", "status"),
+  },
+
   convertClientAccountNumber: {
     label: "Convert Client Account Number",
-    cell: (r) => value(r, "convertClientAccountNumber"),
+    cell: (r) =>
+      value(r, "convertClientAccountNumber", "CONVERTED_ACCOUNT_NUMBER"),
   },
+
   accountNumber: {
     label: "Account Number",
-    cell: (r) => value(r, "accountNumber"),
+    cell: (r) => value(r, "accountNumber", "ACCOUNT_NUMBER"),
   },
+
   accountTitle: {
     label: "Account Title",
-    cell: (r) => value(r, "accountTitle"),
+    cell: (r) => value(r, "accountTitle", "ACCOUNT_TITLE"),
   },
-  email: { label: "Email", cell: (r) => value(r, "email") },
+
+  email: {
+    label: "Email",
+    cell: (r) => value(r, "email", "EMAIL"),
+  },
+
   businessType: {
     label: "Type of Business",
-    cell: (r) => value(r, "businessType"),
+    cell: (r) => value(r, "businessType", "BUSINESS_TYPE"),
   },
+
   industrySector: {
     label: "Industry Sector",
-    cell: (r) => value(r, "industrySector"),
+    cell: (r) => value(r, "industrySector", "INDUSTRY_SECTOR"),
   },
+
   customerCategory: {
     label: "Customer Category",
-    cell: (r) => value(r, "customerCategory"),
+    cell: (r) => value(r, "customerCategory", "CUSTOMER_CATEGORY"),
   },
+
   visitPurpose: {
     label: "Visit Purpose",
-    cell: (r) => value(r, "visitPurpose"),
+    cell: (r) => value(r, "visitPurpose", "VISIT_PURPOSE"),
   },
+
   visitingPersons: {
     label: "Person(s) Visiting From Bank",
-    cell: (r) => value(r, "personsVisitingFromBank", "bankVisitors"),
+    cell: (r) =>
+      value(r, "personsVisitingFromBank", "PERSONS_VISITING"),
   },
+
   visitDateTime: {
     label: "Date & Time of Visit",
-    cell: (r) => dateTime(r, ["visitDate"], "visitTime"),
+    cell: (r) =>
+      dateTime(
+        r,
+        ["visitDate", "VISIT_DATETIME"],
+        ["visitTime", "VISIT_TIME"],
+      ),
   },
+
   assignZone: {
     label: "Assign Zone",
-    cell: (r) => value(r, "assignZone", "assign"),
+    cell: (r) => value(r, "assignZone", "ASSIGN_ZONE"),
   },
+
   assignBranchCode: {
     label: "Assign Branch Code",
-    cell: (r) => value(r, "assignedBranchCode", "branchCode"),
+    cell: (r) =>
+      value(r, "assignedBranchCode", "ASSIGN_BRANCH_CODE", "BRANCH_CODE"),
   },
-  createdBy: { label: "Created By", cell: (r) => value(r, "createdBy") },
+
+  createdBy: {
+    label: "Created By",
+    cell: (r) => value(r, "createdBy", "CREATED_BY"),
+  },
+
   currentBanking: {
     label: "Customer Currently Banking With",
-    cell: (r) => value(r, "currentlyBankingWith", "customerBankingWith"),
+    cell: (r) =>
+      value(r, "currentlyBankingWith", "BANKING_WITH"),
   },
+
   natureOfFacilities: {
     label: "Nature of Facilities With Other Banks",
-    cell: (r) => value(r, "natureOfFacilities", "otherBankFacilities"),
+    cell: (r) =>
+      value(
+        r,
+        "natureOfFacilities",
+        "OTHER_BANKS_FACILITIES",
+        "otherBankFacilities",
+      ),
   },
+
   premisesAddress: {
     label: "Address of Premises Visited",
-    cell: (r) => value(r, "premisesAddress", "addressOfPremisesVisited"),
+    cell: (r) =>
+      value(r, "premisesAddress", "PREMISES_ADDRESS", "addressOfPremisesVisited"),
   },
+
   customerClassification: {
     label: "Customer Classification",
-    cell: (r) => value(r, "customerClassification"),
+    cell: (r) =>
+      value(r, "customerClassification", "CLASSIFICATION"),
   },
+
   nextVisitDepartment: {
     label: "Next Visit- Assigned Department",
     cell: (r) =>
-      value(r, "nextFollowUpDepartment", "nextVisitAssignedDepartment"),
+      value(r, "nextFollowUpDepartment", "NEXT_VISIT_DEPT"),
   },
+
   nextVisitOfficial: {
     label: "Next Visit Assigned Department Official Name(s)",
     cell: (r) =>
       value(
         r,
         "nextFollowUpDepartmentOfficial",
-        "nextVisitAssignedDepartmentOfficial",
+        "NEXT_VISIT_OFFICIALS",
       ),
   },
 };
 
-/* Column order per role. Keys must exist in COLUMNS. */
+/* ---------- column order per role ---------- */
+
 const BRANCH_COLUMNS = [
   "leadId",
   "createdAt",
@@ -210,7 +287,6 @@ const columns = computed(() =>
 /* ---------- downloads ---------- */
 
 function downloadExcel() {
-  // CSV opens directly in Excel.
   const rows = document.querySelectorAll(".report-table tr");
 
   const csv = Array.from(rows)
@@ -249,12 +325,17 @@ function downloadPdf() {
       <table class="report-table">
         <thead>
           <tr>
-            <th v-for="col in columns" :key="col.key">{{ col.label }}</th>
+            <th v-for="col in columns" :key="col.key">
+              {{ col.label }}
+            </th>
           </tr>
         </thead>
 
         <tbody>
-          <tr v-for="(record, index) in records" :key="record.leadId || index">
+          <tr
+            v-for="(record, index) in records"
+            :key="record.LEAD_ID || record.leadId || index"
+          >
             <td v-for="col in columns" :key="col.key">
               {{ col.cell(record) }}
             </td>
@@ -270,19 +351,13 @@ function downloadPdf() {
     </div>
 
     <div class="download-actions">
- <button
-  type="button"
-  @click="emit('download-excel')"
->
-  Download Excel
-</button>
+      <button type="button" @click="emit('download-excel')">
+        Download Excel
+      </button>
 
-<button
-  type="button"
-  @click="emit('download-pdf')"
->
-  Download PDF
-</button>
+      <button type="button" @click="emit('download-pdf')">
+        Download PDF
+      </button>
     </div>
   </section>
 </template>

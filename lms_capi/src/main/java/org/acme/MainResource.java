@@ -157,6 +157,29 @@ public tools.jackson.databind.JsonNode getCustomerInformation(
         ObjectNode trustedRequest =
                 (ObjectNode) requestBody.deepCopy();
 
+                // Validate draft/submission flag
+int isSubmitted = 0;
+
+if (trustedRequest.has("IS_SUBMITTED")
+        && !trustedRequest.get("IS_SUBMITTED").isNull()) {
+
+    if (!trustedRequest.get("IS_SUBMITTED").canConvertToInt()) {
+        throw new BadRequestException(
+                "IS_SUBMITTED must be either 0 or 1"
+        );
+    }
+
+    isSubmitted = trustedRequest.get("IS_SUBMITTED").asInt();
+}
+
+if (isSubmitted != 0 && isSubmitted != 1) {
+    throw new BadRequestException(
+            "IS_SUBMITTED must be either 0 or 1"
+    );
+}
+
+trustedRequest.put("IS_SUBMITTED", isSubmitted);
+
         // Override frontend values with authenticated DB2 values
         trustedRequest.put("BRANCH_CODE", user.getBRANCH_CODE());
         trustedRequest.put("CREATED_BY", user.getUSER_ID());
@@ -380,7 +403,22 @@ public tools.jackson.databind.JsonNode getViewReportInformation(
         else if (securityIdentity.hasRole("HELPDESK_USER")) {
             logger.info("View Report authorized for helpdesk user");
         }
+// Validate draft/submission flag
+if (securityIdentity.hasRole("HELPDESK_USER")) {
 
+    // Helpdesk can only see submitted leads.
+    trustedRequest.put("IS_SUBMITTED", 1);
+
+    logger.info("Helpdesk report filter applied: submitted leads only");
+
+} else if (securityIdentity.hasRole("BRANCH_USER")) {
+
+    // Branch users can see both drafts and submitted leads.
+    // Removing the filter allows both types of records.
+    trustedRequest.remove("IS_SUBMITTED");
+
+    logger.info("Branch report filter applied: drafts and submitted leads");
+}
         tools.jackson.databind.JsonNode response =
                 mainService.getViewReportInformation(trustedRequest);
 

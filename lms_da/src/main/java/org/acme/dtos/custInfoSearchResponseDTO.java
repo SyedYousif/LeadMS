@@ -28,7 +28,7 @@ public class custInfoSearchResponseDTO {
 
     private String CURRENT_CITY;
 
-    private LocalDate VISIT_DATETIME;
+    private LocalDateTime VISIT_DATETIME;
 
     private String BUSINESS_TYPE;
 
@@ -77,6 +77,16 @@ public class custInfoSearchResponseDTO {
     private String CNIC;
     
     private String ACCOUNT_TITLE;
+
+    public String getREMARKS() {
+        return REMARKS;
+    }
+
+    public void setREMARKS(String rEMARKS) {
+        REMARKS = rEMARKS;
+    }
+
+    private String REMARKS;
 
     public Long getLEAD_ID() {
         return LEAD_ID;
@@ -150,11 +160,11 @@ public class custInfoSearchResponseDTO {
         CURRENT_CITY = cURRENT_CITY;
     }
 
-    public LocalDate getVISIT_DATETIME() {
+    public LocalDateTime getVISIT_DATETIME() {
         return VISIT_DATETIME;
     }
 
-    public void setVISIT_DATETIME(LocalDate vISIT_DATETIME) {
+    public void setVISIT_DATETIME(LocalDateTime vISIT_DATETIME) {
         VISIT_DATETIME = vISIT_DATETIME;
     }
 

@@ -13,8 +13,14 @@ public class customerInfoRequestDTO {
     @NotNull(message = "Lead Avenue ID must not be null")
     private Long LEAD_AVENUE_ID;
 
+    private Integer IS_SUBMITTED;
+
+    private Long LEAD_ID;
+
     private String BRANCH_CODE;
 
+    private String REMARKS;
+    
     private String CUSTOMER_NAME;
 
     private String CONTACT_NO;
@@ -25,7 +31,7 @@ public class customerInfoRequestDTO {
 
     private String CURRENT_CITY;
 
-    private LocalDate VISIT_DATETIME;
+    private LocalDateTime VISIT_DATETIME;
 
     private Integer BUSINESS_TYPE_ID;
 
@@ -78,6 +84,8 @@ public class customerInfoRequestDTO {
 // Later, derive this from the authenticated user.
     private Long CREATED_BY;
 
+    
+    
     
 
     
@@ -145,11 +153,11 @@ public class customerInfoRequestDTO {
         CURRENT_CITY = cURRENT_CITY;
     }
 
-    public LocalDate getVISIT_DATETIME() {
+    public LocalDateTime getVISIT_DATETIME() {
         return VISIT_DATETIME;
     }
 
-    public void setVISIT_DATETIME(LocalDate vISIT_DATETIME) {
+    public void setVISIT_DATETIME(LocalDateTime vISIT_DATETIME) {
         VISIT_DATETIME = vISIT_DATETIME;
     }
 
@@ -343,6 +351,30 @@ public class customerInfoRequestDTO {
 
     public void setASSIGN_STATUS_ID(Long aSSIGN_STATUS_ID) {
         ASSIGN_STATUS_ID = aSSIGN_STATUS_ID;
+    }
+
+    public Integer getIS_SUBMITTED() {
+        return IS_SUBMITTED;
+    }
+
+    public void setIS_SUBMITTED(Integer iS_SUBMITTED) {
+        IS_SUBMITTED = iS_SUBMITTED;
+    }
+
+    public String getREMARKS() {
+        return REMARKS;
+    }
+
+    public void setREMARKS(String rEMARKS) {
+        REMARKS = rEMARKS;
+    }
+
+    public Long getLEAD_ID() {
+        return LEAD_ID;
+    }
+
+    public void setLEAD_ID(Long lEAD_ID) {
+        LEAD_ID = lEAD_ID;
     }
 
     

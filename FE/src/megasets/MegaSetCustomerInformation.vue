@@ -18,24 +18,37 @@
     </div>
 
     <div class="field">
-      <label for="branch">Select Branch <span>*</span></label>
-      <select id="branch" v-model="selectedBranch">
-        <option value="">Select Branch</option>
-        <option
-          v-for="branch in config.branches"
-          :key="branch.value"
-          :value="branch.value"
-        >
-          {{ branch.label }}
-        </option>
-      </select>
-    </div>
+  <label for="branch">Assigned Branch</label>
+  <input
+    id="branch"
+    type="text"
+    :value="selectedBranch || 'Branch not available'"
+    readonly
+  />
+</div>
+    <div class="field">
+  <label for="assignmentStatus">Assignment Status</label>
+  <select id="assignmentStatus" v-model.number="form.assignStatusId">
+    <option value="">Select Assignment Status</option>
+    <option :value="70">Assign</option>
+    <option :value="71">Unassigned</option>
+  </select>
+</div>
   </div>
 </fieldset>
 
     <!-- CUSTOMER FORM -->
-    <ExistingCustomerForm v-if="isExistingCustomer" v-model="form" />
-    <SelfGeneratedForm v-else v-model="form" />
+    <ExistingCustomerForm
+  v-if="isExistingCustomer"
+  :model-value="form"
+  @update:model-value="updateForm"
+/>
+
+<SelfGeneratedForm
+  v-else
+  :model-value="form"
+  @update:model-value="updateForm"
+/>
 
     <!-- ACTIONS -->
     <div class="form-actions">
@@ -53,7 +66,10 @@
     <p v-if="message" class="feedback-message">{{ message }}</p>
 
     <!-- SHARED SEARCH -->
-    <CustomerSearch @search="onSearch" />
+    <CustomerSearch
+  @search="onSearch"
+  @select-record="onSelectRecord"
+/>
   </div>
 </template>
 
@@ -65,25 +81,191 @@ import CustomerSearch from "../components/customer/CustomerSearch.vue";
 
 function getInitialForm() {
   return {
+    leadId: null,
+    reportId: null,
+    leadAvenueId: null,
+    // Lead information
     accountNumber: "",
     accountTitle: "",
     customerName: "",
     contactNumber: "",
     email: "",
+    cnic: "",
     currentAddress: "",
     currentCity: "",
+    remarks: "",
+    assignStatusId: 71,
+
+    // Visit information
     visitDate: new Date().toISOString().slice(0, 10),
     visitTime: new Date().toTimeString().slice(0, 5),
-    businessType: "",
-    customerCategory: "",
-    visitPurpose: "",
-    financialRating: "",
+
+    customerType: null,
+    businessType: null,
+    customerCategory: null,
+    visitPurpose: null,
+    financialRating: null,
+    personsVisiting: null,
+
+    industrySector: "",
+    keyPersonsMet: "",
+    bankingWith: "",
+    otherBanksFacilities: "",
     premisesAddress: "",
-    keyBuyer: "",
+    nextVisitDept: "",
+    nextVisitOfficials: "",
     keySupplier: "",
+    keyBuyer: "",
     visitSummary: "",
+    referralName: "",
+    referralNumber: ""
   };
 }
+
+
+function buildCustomerRequest(form, leadSource, branchCode) {
+  const visitDateTime =
+    form.visitDate && form.visitTime
+      ? `${form.visitDate}T${form.visitTime}:00`
+      : null;
+
+  return {
+    // LEADS table
+    LEAD_AVENUE_ID: leadSource === "self" ? 1 : 3,
+    BRANCH_CODE: branchCode,
+
+    CUSTOMER_NAME: form.customerName || null,
+    CONTACT_NO: form.contactNumber || null,
+    EMAIL: form.email || null,
+    CURRENT_ADDRESS: form.currentAddress || null,
+    CURRENT_CITY: form.currentCity || null,
+    CNIC: form.cnic || null,
+
+    ACCOUNT_NUMBER:
+      leadSource === "existing" ? form.accountNumber || null : null,
+
+    ACCOUNT_TITLE:
+      leadSource === "existing" ? form.accountTitle || null : null,
+
+    STATUS_ID: 3,
+    ASSIGN_STATUS_ID: form.assignStatusId ?? 71,
+    REMARKS: form.remarks || null,
+
+    // CUSTOMER_VISIT_REPORTS table
+    VISIT_DATETIME: visitDateTime,
+    LEAD_ID: form.leadId || null,
+    CUSTOMER_TYPE_ID: form.customerType,
+    BUSINESS_TYPE_ID: form.businessType,
+    CUSTOMER_CATEGORY_ID: form.customerCategory,
+    VISIT_PURPOSE_ID: form.visitPurpose,
+    PERSONS_VISITING_ID: form.personsVisiting,
+    CLASSIFICATION_ID: form.financialRating,
+
+    INDUSTRY_SECTOR: form.industrySector || null,
+    KEY_PERSONS_MET: form.keyPersonsMet || null,
+    BANKING_WITH: form.bankingWith || null,
+    OTHER_BANKS_FACILITIES: form.otherBanksFacilities || null,
+    PREMISES_ADDRESS: form.premisesAddress || null,
+    NEXT_VISIT_DEPT: form.nextVisitDept || null,
+    NEXT_VISIT_OFFICIALS: form.nextVisitOfficials || null,
+    KEY_SUPPLIER: form.keySupplier || null,
+    KEY_BUYER: form.keyBuyer || null,
+    VISIT_SUMMARY: form.visitSummary || null,
+    REFERRAL_NAME: form.referralName || null,
+    REFERRAL_NUMBER: form.referralNumber || null
+  };
+}
+
+
+function getLovId(value, options) {
+  if (!value) return null;
+
+  const normalized = String(value)
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+
+  const match = options.find(
+    ([label]) =>
+      label.toLowerCase().replace(/\s+/g, " ") === normalized
+  );
+
+  return match ? match[1] : null;
+}
+
+const customerTypeOptions = [
+  ["Retail - NTB", 17],
+  ["SME - NTB", 18],
+  ["Commercial - NTB", 19],
+  ["Corporate - NTB", 20],
+  ["Retail - ETB", 21],
+  ["SME - ETB", 22],
+  ["Commercial - ETB", 23],
+  ["Corporate - ETB", 24]
+];
+
+const businessTypeOptions = [
+  ["Wholesaler", 9],
+  ["Manufacturer", 10],
+  ["Local Trader", 11],
+  ["Foreign Trader - Importer", 12],
+  ["Foreign Trader - Exporter", 13],
+  ["Retailer", 14],
+  ["Services", 15],
+  ["Other", 16]
+];
+
+const customerCategoryOptions = [
+  ["Individual", 25],
+  ["Sole Proprietor", 26],
+  ["Partnership", 27],
+  ["Company", 28],
+  ["Other", 29]
+];
+
+const visitPurposeOptions = [
+  ["Customer Request", 30],
+  ["To Enhance Business", 31],
+  ["Courtesy Call", 32],
+  ["Follow-up Meeting", 33],
+  ["Meeting with Senior Executives", 34]
+];
+
+const classificationOptions = [
+  ["Deposit", 35],
+  ["Financing", 36],
+  ["Trade", 37],
+  ["Deposit, Financing", 38],
+  ["Deposit, Financing, Trade", 39],
+  ["Financing, Trade", 40],
+  ["Deposit, Trade", 41]
+];
+
+const personsVisitingOptions = [
+  ["Zonal Head", 42],
+  ["Zonal Head & Area Chief", 43],
+  ["Zonal Head, Area Chief & Area Manager", 44],
+  ["Zonal Head & Area Manager", 45],
+  ["Zonal Head & Area Manager, Credit", 46],
+  ["Zonal Head & Area Manager, Trade", 47],
+  ["Zonal Head, Area Chief, Area Manager & Branch Manager", 48],
+  ["Zonal Head, Area Manager & Branch Manager", 49],
+  ["Area Manager & Branch Manager", 50],
+  ["Branch Manager & Credit", 51],
+  ["Branch Manager & Trade", 52],
+  ["Branch Manager & Leasing", 53],
+  ["Branch Manager & Agriculture", 54],
+  ["Branch Manager & Consumer", 55],
+  ["Branch Manager & Cash Management", 56],
+  ["Branch Manager & Employee Banking", 57],
+  ["Branch Manager & Relationship Manager", 58],
+  ["Branch Manager, Relationship Manager & BDO", 59],
+  ["Branch Manager & BDO", 60],
+  ["Branch Manager", 61]
+];
+
+
+
 
 export default {
   name: "MegaSetCustomerInformation",
@@ -98,7 +280,13 @@ export default {
       default: () => ({}),
     },
   },
-emits: ["save", "search", "clear", "lead-source-change"],
+emits: [
+  "save",
+  "search",
+  "clear",
+  "lead-source-change",
+  "select-record"
+],
   setup(props, { emit }) {
     const config = computed(() => {
       const supplied = props.configObj || {};
@@ -113,7 +301,11 @@ emits: ["save", "search", "clear", "lead-source-change"],
     });
 
     const leadSource = ref(config.value.leadSourceDefault);
-    const selectedBranch = ref("");
+    const currentUser = JSON.parse(
+  sessionStorage.getItem("currentUser") || "null"
+);
+
+const selectedBranch = ref(currentUser?.branchCode || "");
     const message = ref("");
     const form = reactive(getInitialForm());
 
@@ -131,49 +323,159 @@ emits: ["save", "search", "clear", "lead-source-change"],
 }
     function clearForm() {
       resetForm();
-      selectedBranch.value = "";
       message.value = "";
       emit("clear");
     }
 
-    function saveCustomer(submit = false) {
-      message.value = "";
+    function updateForm(updatedForm) {
+  Object.assign(form, updatedForm);
+}
 
-      if (!selectedBranch.value) {
-        message.value = "Please select a branch.";
-        return;
-      }
-      if (!form.customerName.trim()) {
-        message.value = "Please enter the customer name.";
-        return;
-      }
-      if (isExistingCustomer.value && !form.accountNumber.trim()) {
-        message.value = "Please enter the account number.";
-        return;
-      }
-      if (!form.contactNumber.trim()) {
-        message.value = "Please enter the contact number.";
-        return;
-      }
 
-      emit("save", {
-        record: {
-          ...form,
-          branchCode: selectedBranch.value,
-          leadSource: leadSource.value,
-          status: submit ? "Submitted" : "Saved",
-        },
-        submit,
-      });
+function selectCustomerRecord(record) {
+  console.log("Populating form with selected record:", record);
 
-      message.value = submit
-        ? "Customer information submitted successfully."
-        : "Customer information saved successfully.";
+  // Determine which customer form should be displayed.
+  const isSelfGenerated = record.LEAD_AVENUE === "Self-Generated";
+
+  leadSource.value = isSelfGenerated ? "self" : "existing";
+
+  // Populate the form without losing the existing reactive object.
+  Object.assign(form, {
+    // Generated database IDs
+    leadId: record.LEAD_ID ?? null,
+    reportId: record.REPORT_ID ?? null,
+    leadAvenueId: isSelfGenerated ? 1 : 3,
+
+    // Lead information
+    accountNumber: record.ACCOUNT_NUMBER ?? "",
+    accountTitle: record.ACCOUNT_TITLE ?? "",
+    customerName: record.CUSTOMER_NAME ?? "",
+    contactNumber: record.CONTACT_NO ?? "",
+    email: record.EMAIL ?? "",
+    cnic: record.CNIC ?? "",
+    currentAddress: record.CURRENT_ADDRESS ?? "",
+    currentCity: record.CURRENT_CITY ?? "",
+    remarks: record.REMARKS ?? "",
+
+    // Assignment status
+    assignStatusId: getLovId(record.ASSIGN_STATUS, [
+      ["Assign", 70],
+      ["Unassigned", 71]
+    ]) ?? 71,
+
+    // Visit information
+    visitDate: record.VISIT_DATETIME
+  ? String(record.VISIT_DATETIME).slice(0, 10)
+  : "",
+
+visitTime: record.VISIT_DATETIME &&
+           String(record.VISIT_DATETIME).length >= 16
+  ? String(record.VISIT_DATETIME).slice(11, 16)
+  : "",
+
+    // Convert readable LOV values into their numeric IDs.
+    customerType: getLovId(record.CUSTOMER_TYPE, customerTypeOptions),
+    businessType: getLovId(record.BUSINESS_TYPE, businessTypeOptions),
+    customerCategory: getLovId(record.CUSTOMER_CATEGORY, customerCategoryOptions),
+    visitPurpose: getLovId(record.VISIT_PURPOSE, visitPurposeOptions),
+    financialRating: getLovId(record.CLASSIFICATION, classificationOptions),
+    personsVisiting: getLovId(record.PERSONS_VISITING, personsVisitingOptions),
+
+    // Remaining visit information
+    industrySector: record.INDUSTRY_SECTOR ?? "",
+    keyPersonsMet: record.KEY_PERSONS_MET ?? "",
+    bankingWith: record.BANKING_WITH ?? "",
+    otherBanksFacilities: record.OTHER_BANKS_FACILITIES ?? "",
+    premisesAddress: record.PREMISES_ADDRESS ?? "",
+    nextVisitDept: record.NEXT_VISIT_DEPT ?? "",
+    nextVisitOfficials: record.NEXT_VISIT_OFFICIALS ?? "",
+    keySupplier: record.KEY_SUPPLIER ?? "",
+    keyBuyer: record.KEY_BUYER ?? "",
+    visitSummary: record.VISIT_SUMMARY ?? "",
+    referralName: record.REFERRAL_NAME ?? "",
+    referralNumber: record.REFERRAL_NUMBER ?? ""
+  });
+
+  message.value = `Lead ${record.LEAD_ID} loaded successfully.`;
+  console.log("Populated customer form:", { ...form });
+}
+
+
+    async function saveCustomer(submit = false) {
+  message.value = "";
+
+  if (!selectedBranch.value) {
+    message.value = "Please select a branch.";
+    return;
+  }
+
+  if (!form.customerName.trim()) {
+    message.value = "Please enter the customer name.";
+    return;
+  }
+
+  if (isExistingCustomer.value && !form.accountNumber.trim()) {
+    message.value = "Please enter the account number.";
+    return;
+  }
+
+  if (!form.contactNumber.trim()) {
+    message.value = "Please enter the contact number.";
+    return;
+  }
+
+  // Convert the form fields into the backend DTO format.
+  const requestRecord = buildCustomerRequest(
+    form,
+    leadSource.value,
+    selectedBranch.value
+  );
+
+  // The parent component will call this after the API responds.
+  const onComplete = (result) => {
+  if (result?.success) {
+
+    // Retain generated IDs for subsequent updates
+    if (result.leadId != null) {
+      form.leadId = result.leadId;
     }
 
+    if (result.reportId != null) {
+      form.reportId = result.reportId;
+    }
+
+    if (result.leadAvenueId != null) {
+      form.leadAvenueId = result.leadAvenueId;
+    }
+
+    message.value =
+      result.message ||
+      (submit
+        ? "Lead submitted successfully."
+        : "Lead saved successfully.");
+
+  } else {
+    message.value =
+      result?.message || "Unable to save customer information.";
+  }
+};
+
+  emit("save", {
+    record: requestRecord,
+    submit,
+    onComplete
+  });
+}
     function onSearch(criteria, callback) {
       emit("search", criteria, callback);
     }
+
+    function onSelectRecord(record) {
+  selectCustomerRecord(record);
+
+  emit("select-record", record);
+}
 
     return {
       config,
@@ -186,6 +488,9 @@ emits: ["save", "search", "clear", "lead-source-change"],
       clearForm,
       saveCustomer,
       onSearch,
+      onSelectRecord,
+      selectCustomerRecord,
+      updateForm
     };
   },
 };
@@ -218,7 +523,7 @@ emits: ["save", "search", "clear", "lead-source-change"],
 
 .top-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 30px;
 }
 
