@@ -3,6 +3,8 @@
   <MegaSetCreateActivity
     :configObj="config"
     @download="handleDownloadLeadInformation"
+    :search-leads-handler="searchLeadsHandler"
+    :create-activity-handler="createActivityHandler"
   />
 </template>
 
@@ -50,6 +52,30 @@ export default {
 
       downloadLeadInformation(lead);
     },
+
+    async searchLeadsHandler(filters) {
+    const response = await sendFSMEvent(
+        "createActivity",
+        "SEARCH_LEADS",
+        {
+            filters
+        }
+    );
+
+    return response;
+},
+
+async createActivityHandler(activityRequest) {
+  const response = await sendFSMEvent(
+    "createActivity",
+    "CREATE_ACTIVITY",
+    {
+      activity: activityRequest
+    }
+  );
+
+  return response;
+}
   },
 };
 </script>

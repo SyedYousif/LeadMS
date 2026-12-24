@@ -7,11 +7,17 @@
 
     <LeadSearchFilters
       v-model="filters"
+      :branch-code="currentBranchCode"
       @search="searchLeads"
       @clear="clearFilters"
     />
 
+    <div v-if="isSearching" class="search-loading">
+      Searching leads...
+    </div>
+
     <LeadResultsTable
+      v-else
       :leads="filteredLeads"
       :show-results="searchPerformed"
       @select="selectLead"
@@ -20,10 +26,11 @@
     <div v-if="selectedLead" class="activity-workspace">
       <div class="activity-left">
         <ActivityForm
-          v-model="activityForm"
-          @save="saveActivity"
-          @cancel="cancelActivity"
-        />
+  v-model="activityForm"
+  :is-existing-customer="selectedLead.leadSource === 'existing'"
+  @save="saveActivity"
+  @cancel="cancelActivity"
+/>
       </div>
 
       <div class="activity-right">
@@ -41,7 +48,7 @@
 </template>
 
 <script>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, reactive, ref,watch} from 'vue'
 
 import LeadSearchFilters from '../components/activity/LeadSearchFilters.vue'
 import LeadResultsTable from '../components/activity/LeadResultsTable.vue'
@@ -53,7 +60,6 @@ const createEmptyFilters = () => ({
   customerName: '',
   status: '',
   assignedTo: '',
-  branchCode: ''
 })
 
 const createEmptyActivityForm = () => ({
@@ -62,7 +68,7 @@ const createEmptyActivityForm = () => ({
   activity: '',
   actionResult: '',
   leadStatus: '',
-  closureMethod: '',
+  closeRemarks: '',
   reasoning: '',
   comments: '',
   accountNumber: '',
@@ -87,11 +93,24 @@ emits: ["download"],
     configObj: {
       type: Object,
       default: () => ({ componentProps: {} })
-    }
+    },
+
+    searchLeadsHandler: {
+    type: Function,
+    required: true
+  },
+
+  createActivityHandler: {
+  type: Function,
+  required: true
+},
+
+
   },
 
   setup(props) {
     const configObject = reactive(props.configObj?.componentProps || {})
+    const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || 'null') || {}
     const allLeads = ref([])
     const selectedLead = ref(null)
     const searchPerformed = ref(false)
@@ -100,74 +119,170 @@ emits: ["download"],
 
     const filters = ref(createEmptyFilters())
     const activityForm = ref(createEmptyActivityForm())
+    const isSearching = ref(false)
 
-    function loadLeads() {
-      try {
-        const savedRecords = JSON.parse(
-          localStorage.getItem('customerRecords') || '[]'
-        )
+    const filteredLeads = computed(() => allLeads.value)
 
-        allLeads.value = savedRecords.map((record, index) => ({
-          ...record,
-          leadId: record.leadId || `LD-${String(index + 1).padStart(4, '0')}`,
-          assignedTo: record.assignedTo || 'Unassigned',
-          leadStatus: record.leadStatus || record.status || 'New'
-        }))
-      } catch (error) {
-        console.error('Unable to load customer records:', error)
-        allLeads.value = []
-      }
+    const currentBranchCode =currentUser.branchCode || currentUser.BRANCH_CODE || ''
+
+    watch(
+  () => activityForm.value.accountNumber,
+  (newValue) => {
+    if (
+      activityForm.value.leadStatus !== 'Convert To Client' ||
+      selectedLead.value?.leadSource !== 'existing'
+    ) {
+      return
     }
 
-    onMounted(loadLeads)
+    const enteredNumber = String(newValue || '').trim()
+    const linkedNumber = String(
+      selectedLead.value.accountNumber || ''
+    ).trim()
 
-    const filteredLeads = computed(() => {
-      return allLeads.value.filter(lead => {
-        const source = lead.leadSource === 'existing'
-          ? 'Existing Customer'
-          : 'Self Generated'
+    if (enteredNumber && enteredNumber === linkedNumber) {
+      activityForm.value.accountTitle =
+        selectedLead.value.accountTitle || ''
+    } else {
+      activityForm.value.accountTitle = ''
+    }
+  }
+)
 
-        const leadStatus = lead.leadStatus || lead.status || ''
-        const currentFilters = filters.value
+    function getActivityTypeId(activity) {
+  const map = {
+    Call: 65,
+    Email: 66,
+    Visit: 67
+  };
 
-        return (
-          (!currentFilters.leadSource || source === currentFilters.leadSource) &&
-          (!currentFilters.customerName ||
-            (lead.customerName || '').toLowerCase().includes(
-              currentFilters.customerName.toLowerCase()
-            )) &&
-          (!currentFilters.status || leadStatus === currentFilters.status) &&
-          (!currentFilters.assignedTo ||
-            (lead.assignedTo || '').toLowerCase().includes(
-              currentFilters.assignedTo.toLowerCase()
-            )) &&
-          (!currentFilters.branchCode ||
-            (lead.branchCode || '').includes(currentFilters.branchCode))
-        )
-      })
-    })
+  
 
-    function searchLeads() {
+  return map[activity] ?? null;
+}
+
+function getCloseRemarkId(remark) {
+  const map = {
+    'Existing Customer': 68,
+    'Others': 69
+  }
+
+  return map[remark] ?? null
+}
+
+function getLeadStatusId(status) {
+  const map = {
+    Closed: 1,
+    "Convert To Client": 2,
+    "Under Follow Up": 3
+  };
+
+  return map[status] ?? null;
+}
+
+function getNextActionId(action) {
+  const map = {
+    Call: 62,
+    Email: 63,
+    Visit: 64
+  };
+
+  return map[action] ?? null;
+}
+
+    async function searchLeads() {
       searchPerformed.value = true
       selectedLead.value = null
       message.value = ''
       isError.value = false
+      isSearching.value = true
+      allLeads.value = []
+
+      try {
+        const response = await props.searchLeadsHandler(filters.value)
+
+        if (!response?.success) {
+          throw new Error(response?.message || 'Unable to search leads.')
+        }
+
+        const records = Array.isArray(response.leads)
+          ? response.leads
+          : []
+
+        allLeads.value = records.map(record => ({
+          ...record,
+          leadId: record.LEAD_ID,
+          customerName: record.CUSTOMER_NAME || '',
+
+          leadSource:
+            Number(record.LEAD_AVENUE_ID) === 3 ||
+            String(record.LEAD_AVENUE || '').toLowerCase() === 'existing customer'
+              ? 'existing'
+              : 'self',
+
+          leadAvenue: record.LEAD_AVENUE || '',
+          assignmentStatus: record.ASSIGN_STATUS || '',
+          remarks: record.REMARKS || '',
+
+          branchName: record.BRANCH_NAME || '',
+          branchCode: currentBranchCode,
+
+          accountNumber: record.ACCOUNT_NUMBER || '',
+          accountTitle: record.ACCOUNT_TITLE || '',
+
+          contactNumber: record.CONTACT_NO || '',
+          email: record.EMAIL || '',
+          currentCity: record.CURRENT_CITY || '',
+          currentAddress: record.CURRENT_ADDRESS || '',
+
+          createdAt: record.CREATED_AT || '',
+          visitDate: record.VISIT_DATETIME || '',
+
+          businessType: record.BUSINESS_TYPE || '',
+          industrySector: record.INDUSTRY_SECTOR || '',
+          customerCategory: record.CUSTOMER_CATEGORY || '',
+          visitPurpose: record.VISIT_PURPOSE || '',
+          personsVisiting: record.PERSONS_VISITING || '',
+          bankingWith: record.BANKING_WITH || '',
+          otherBanksFacilities: record.OTHER_BANKS_FACILITIES || '',
+          customerClassification: record.CUSTOMER_CLASSIFICATION || '',
+          nextVisitDept: record.NEXT_VISIT_DEPT || '',
+          nextVisitOfficials: record.NEXT_VISIT_OFFICIALS || '',
+          premisesAddress: record.PREMISES_ADDRESS || '',
+          keySupplier: record.KEY_SUPPLIER || '',
+          keyBuyer: record.KEY_BUYER || ''
+        }))
+
+        if (allLeads.value.length === 0) {
+          message.value = 'No matching leads found.'
+        }
+      } catch (error) {
+        console.error('Lead Activity Search Error:', error)
+        message.value = error.message || 'Unable to search leads.'
+        isError.value = true
+        allLeads.value = []
+      } finally {
+        isSearching.value = false
+      }
     }
 
     function clearFilters() {
       Object.assign(filters.value, createEmptyFilters())
+      allLeads.value = []
       searchPerformed.value = false
       selectedLead.value = null
       message.value = ''
       isError.value = false
     }
+function selectLead(lead) {
+  selectedLead.value = lead
 
-    function selectLead(lead) {
-      selectedLead.value = lead
-      message.value = ''
-      isError.value = false
-    }
+  activityForm.value.accountNumber = ''
+  activityForm.value.accountTitle = ''
 
+  message.value = ''
+  isError.value = false
+}
     function resetActivityForm() {
       Object.assign(activityForm, createEmptyActivityForm())
     }
@@ -179,104 +294,192 @@ emits: ["download"],
       isError.value = false
     }
 
-    function saveActivity() {
-      message.value = ''
-      isError.value = false
+    
+async function saveActivity() {
+  message.value = ''
+  isError.value = false
 
-      if (!selectedLead.value) {
-        message.value = 'Please select a lead first.'
-        isError.value = true
-        return
-      }
+  const form = activityForm.value
+  const lead = selectedLead.value
 
-      if (!activityForm.activity) {
-        message.value = 'Please select an activity.'
-        isError.value = true
-        return
-      }
+  if (!lead) {
+    message.value = 'Please select a lead first.'
+    isError.value = true
+    return
+  }
 
-      if (!activityForm.actionResult.trim()) {
-        message.value = 'Please enter the action result.'
-        isError.value = true
-        return
-      }
+  if (!form.activity || !form.activityDate || !form.activityTime) {
+    message.value = 'Please complete the activity date, time and type.'
+    isError.value = true
+    return
+  }
 
-      if (!activityForm.leadStatus) {
-        message.value = 'Please select a lead status.'
-        isError.value = true
-        return
-      }
+  if (form.leadStatus === 'Convert To Client') {
 
-      if (
-        activityForm.leadStatus === 'Under Follow Up' &&
-        (!activityForm.nextAction ||
-          !activityForm.nextFollowUpDate ||
-          !activityForm.nextFollowUpTime)
-      ) {
-        message.value = 'Please complete the follow-up details.'
-        isError.value = true
-        return
-      }
+  if (!form.accountNumber?.trim()) {
+    message.value = 'Please enter the account number.'
+    isError.value = true
+    return
+  }
 
-      if (
-        activityForm.leadStatus === 'Convert To Client' &&
-        !activityForm.accountNumber.trim()
-      ) {
-        message.value = 'Please enter the account number.'
-        isError.value = true
-        return
-      }
+  if (lead.leadSource === 'existing') {
+    const enteredNumber = form.accountNumber.trim()
+    const linkedNumber = String(lead.accountNumber || '').trim()
 
-      const currentLead = selectedLead.value
-
-      const activityRecord = {
-        activityId: `ACT-${Date.now()}`,
-        leadId: currentLead.leadId,
-        customerName: currentLead.customerName,
-        branchCode: currentLead.branchCode,
-        ...activityForm,
-        createdAt: new Date().toISOString()
-      }
-
-      try {
-        const savedActivities = JSON.parse(
-          localStorage.getItem('leadActivities') || '[]'
-        )
-        savedActivities.push(activityRecord)
-        localStorage.setItem('leadActivities', JSON.stringify(savedActivities))
-
-        const leadIndex = allLeads.value.findIndex(
-          lead => lead.leadId === currentLead.leadId
-        )
-
-        if (leadIndex !== -1) {
-          allLeads.value[leadIndex].leadStatus = activityForm.leadStatus
-        }
-
-        const originalRecords = JSON.parse(
-          localStorage.getItem('customerRecords') || '[]'
-        )
-
-        const originalIndex = originalRecords.findIndex(record =>
-          record.customerName === currentLead.customerName &&
-          record.branchCode === currentLead.branchCode
-        )
-
-        if (originalIndex !== -1) {
-          originalRecords[originalIndex].leadStatus = activityForm.leadStatus
-          localStorage.setItem('customerRecords', JSON.stringify(originalRecords))
-        }
-
-        message.value = 'Activity saved successfully.'
-        resetActivityForm()
-        selectedLead.value = null
-        searchPerformed.value = true
-      } catch (error) {
-        console.error('Unable to save activity:', error)
-        message.value = 'Unable to save activity. Please check browser storage and try again.'
-        isError.value = true
-      }
+    if (enteredNumber !== linkedNumber) {
+      message.value =
+        'The entered account number does not belong to this lead.'
+      isError.value = true
+      return
     }
+
+    if (!lead.accountTitle) {
+      message.value = 'Linked account title could not be retrieved.'
+      isError.value = true
+      return
+    }
+
+    form.accountTitle = lead.accountTitle
+
+  } else if (!form.accountTitle?.trim()) {
+    message.value = 'Please enter the new account title.'
+    isError.value = true
+    return
+  }
+}
+
+  if (!form.actionResult?.trim()) {
+    message.value = 'Please enter the action result.'
+    isError.value = true
+    return
+  }
+
+  if (!form.leadStatus) {
+    message.value = 'Please select a lead status.'
+    isError.value = true
+    return
+  }
+
+  if (
+    form.leadStatus === 'Under Follow Up' &&
+    (!form.nextAction ||
+      !form.nextFollowUpDate ||
+      !form.nextFollowUpTime ||
+      !form.nextComments?.trim())
+  ) {
+    message.value = 'Please complete all follow-up details.'
+    isError.value = true
+    return
+  }
+if (
+  form.leadStatus === 'Convert To Client' &&
+  lead.leadSource !== 'existing' &&
+  (!form.accountNumber?.trim() || !form.accountTitle?.trim())
+) {
+  message.value = 'Please enter both account number and account title.'
+  isError.value = true
+  return
+}
+
+  if (
+  form.leadStatus === 'Closed' &&
+  (!form.closeRemarks || !form.reasoning?.trim())
+) {
+  message.value = 'Please provide Close Remarks and Reasoning.'
+  isError.value = true
+  return
+}
+
+  const activityTypeId = getActivityTypeId(form.activity)
+  const newStatusId = getLeadStatusId(form.leadStatus)
+  const nextActionId = form.nextAction
+    ? getNextActionId(form.nextAction)
+    : null
+
+  if (!activityTypeId || !newStatusId) {
+    message.value = 'Invalid activity type or lead status.'
+    isError.value = true
+    return
+  }
+
+  // Build DB2-compatible LocalDateTime values.
+  const activityDateTime =
+    `${form.activityDate}T${form.activityTime}:00`
+
+  const nextFollowUpDateTime =
+    form.nextFollowUpDate && form.nextFollowUpTime
+      ? `${form.nextFollowUpDate}T${form.nextFollowUpTime}:00`
+      : null
+
+  const requestBody = {
+    LEAD_ID: Number(lead.LEAD_ID ?? lead.leadId),
+
+    ACTIVITY_DATETIME: activityDateTime,
+    ACTIVITY_TYPE_ID: activityTypeId,
+
+    ACTION_RESULT: form.actionResult.trim(),
+    NEW_STATUS_ID: newStatusId,
+
+    CLOSE_REMARK_ID:
+  form.leadStatus === 'Closed'
+    ? getCloseRemarkId(form.closeRemarks)
+    : null,
+
+    REASONING: form.reasoning?.trim() || null,
+
+    COMMENT_TEXT:
+      form.leadStatus === 'Under Follow Up'
+        ? form.nextComments?.trim() || null
+        : form.comments?.trim() || null,
+
+   CONVERTED_ACCOUNT_NO:
+  form.leadStatus === 'Convert To Client'
+    ? form.accountNumber.trim()
+    : null,
+
+CONVERTED_ACCOUNT_TITLE:
+  form.leadStatus === 'Convert To Client' &&
+  lead.leadSource !== 'existing'
+    ? form.accountTitle.trim()
+    : null,
+
+    NEXT_ACTION_ID:
+      form.leadStatus === 'Under Follow Up'
+        ? nextActionId
+        : null,
+
+    NEXT_FOLLOWUP_AT:
+      form.leadStatus === 'Under Follow Up'
+        ? nextFollowUpDateTime
+        : null
+  }
+
+  try {
+    const response = await props.createActivityHandler(requestBody)
+
+    if (!response?.success) {
+      throw new Error(
+        response?.message || 'Unable to save activity.'
+      )
+    }
+
+    message.value = response.message || 'Activity saved successfully.'
+
+    resetActivityForm()
+    selectedLead.value = null
+
+    // Refresh results from the backend, not localStorage.
+    await searchLeads()
+
+  } catch (error) {
+    console.error('Create Activity Error:', error)
+
+    message.value =
+      error.message || 'Unable to save activity. Please try again.'
+
+    isError.value = true
+  }
+}
 
     function downloadLead() {
       if (!selectedLead.value) return
@@ -331,6 +534,7 @@ Visit Summary: ${lead.visitSummary || ''}
 
     return {
       configObject,
+      currentBranchCode,
       filters,
       activityForm,
       allLeads,
@@ -339,14 +543,14 @@ Visit Summary: ${lead.visitSummary || ''}
       filteredLeads,
       message,
       isError,
+      isSearching,
       searchLeads,
       clearFilters,
       selectLead,
       resetActivityForm,
       cancelActivity,
       saveActivity,
-      downloadLead,
-      loadLeads
+      downloadLead
     }
   }
 }
@@ -385,6 +589,14 @@ Visit Summary: ${lead.visitSummary || ''}
 .activity-left,
 .activity-right {
   min-width: 0;
+}
+
+.search-loading {
+  margin-top: 20px;
+  padding: 15px;
+  text-align: center;
+  color: #526477;
+  font-size: 13px;
 }
 
 .feedback-message {

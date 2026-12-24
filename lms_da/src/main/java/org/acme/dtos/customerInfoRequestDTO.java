@@ -78,12 +78,12 @@ public class customerInfoRequestDTO {
     private Long ASSIGN_STATUS_ID;
 
     private String CNIC;
-    
-    private String ACCOUNT_TITLE;
 
 // Temporary for backend testing.
 // Later, derive this from the authenticated user.
     private Long CREATED_BY;
+
+    
 
     
 public Long getLEAD_ID() {
@@ -340,14 +340,6 @@ public Long getLEAD_ID() {
 
     public void setCNIC(String cNIC) {
         CNIC = cNIC;
-    }
-
-    public String getACCOUNT_TITLE() {
-        return ACCOUNT_TITLE;
-    }
-
-    public void setACCOUNT_TITLE(String aCCOUNT_TITLE) {
-        ACCOUNT_TITLE = aCCOUNT_TITLE;
     }
 
     public Long getCREATED_BY() {

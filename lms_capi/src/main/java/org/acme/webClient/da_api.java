@@ -59,4 +59,11 @@ public tools.jackson.databind.JsonNode fetchViewReport(
 AuthenticatedUserDTO fetchAuthenticatedUser(
     @QueryParam("keycloakUserId") String keycloakUserId
 );
+
+@GET
+@Path("/account/{accountNumber}")
+@Produces(MediaType.APPLICATION_JSON)
+public tools.jackson.databind.JsonNode fetchAccountByNumber(
+        @PathParam("accountNumber") String accountNumber
+);
 }

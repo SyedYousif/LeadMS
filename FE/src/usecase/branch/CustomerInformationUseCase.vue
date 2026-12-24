@@ -1,12 +1,13 @@
 <template>
   <div>
-    <MegaSetCustomerInformation
-      :configObj="config"
-      @save="saveHandler"
-      @search="searchHandler"
-      @lead-source-change="handleLeadSourceChange"
-      @select-record="selectRecordHandler"
-    />
+   <MegaSetCustomerInformation
+    :configObj="config"
+    @save="saveHandler"
+    @search="searchHandler"
+    @lead-source-change="handleLeadSourceChange"
+    @select-record="selectRecordHandler"
+    :lookup-account="lookupAccountHandler"
+/>
 
     <p v-if="errorMessage" class="error-message">
       {{ errorMessage }}
@@ -87,6 +88,52 @@ export default {
   },
 
   methods: {
+
+    // ==========================================
+// ACCOUNT LOOKUP
+// ==========================================
+async lookupAccountHandler(accountNumber) {
+    this.errorMessage = "";
+
+    try {
+        const accessToken = sessionStorage.getItem("authToken");
+
+        if (!accessToken) {
+            throw new Error(
+                "Your session has expired. Please log in again."
+            );
+        }
+
+        const response = await sendFSMEvent(
+            "customerInformation",
+            "LOOKUP_ACCOUNT",
+            {
+                accessToken,
+                accountNumber
+            }
+        );
+
+        if (!response?.success || !response.account) {
+            throw new Error(
+                response?.message || "Account not found."
+            );
+        }
+
+        return response.account;
+
+    } catch (error) {
+        console.error("Account Lookup Error:", error);
+
+        const message =
+            error.response?.data?.message ||
+            error.message ||
+            "Unable to retrieve account details.";
+
+        this.errorMessage = message;
+
+        throw new Error(message);
+    }
+},
 
     // ==========================================
     // SELECT CUSTOMER RECORD
@@ -277,6 +324,10 @@ export default {
           "Unable to search customer records.";
       }
     }
+
+
+
+
   }
 };
 </script>

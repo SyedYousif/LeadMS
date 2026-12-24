@@ -729,6 +729,252 @@ if (
     }
 }
 
+// ==========================================
+// ACCOUNT LOOKUP EVENT
+// ==========================================
+if (
+    machine === "customerInformation" &&
+    event === "LOOKUP_ACCOUNT"
+) {
+    const accessToken = payload.accessToken;
+    const accountNumber = payload.accountNumber;
+
+    if (!accessToken) {
+        return res.status(401).json({
+            success: false,
+            message: "Access token is required."
+        });
+    }
+
+    if (!accountNumber || !accountNumber.trim()) {
+        return res.status(400).json({
+            success: false,
+            message: "Account number is required."
+        });
+    }
+
+    try {
+        const accountResponse = await fetch(
+            `${CAPI_BASE_URL}/core-api/Account/${encodeURIComponent(accountNumber.trim())}`,
+            {
+                method: "GET",
+                headers: {
+                    "Authorization": `Bearer ${accessToken}`
+                }
+            }
+        );
+
+        const accountData = await parseResponse(accountResponse);
+
+        if (!accountResponse.ok) {
+            return res.status(accountResponse.status).json({
+                success: false,
+                message:
+                    accountData.message ||
+                    accountData.error ||
+                    "Unable to find account."
+            });
+        }
+
+        return res.json({
+            success: true,
+            account: accountData
+        });
+
+    } catch (error) {
+        console.error("Account Lookup Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to retrieve account details."
+        });
+    }
+}
+
+// ==========================================
+// CREATE ACTIVITY - SEARCH LEADS
+// ==========================================
+if (
+    machine === "createActivity" &&
+    event === "SEARCH_LEADS"
+) {
+    const accessToken = payload.accessToken;
+    const filters = payload.filters || {};
+
+    if (!accessToken) {
+        return res.status(401).json({
+            success: false,
+            message: "Access token is required."
+        });
+    }
+
+    // Convert frontend lead type into DB2 avenue IDs.
+    const leadAvenueMap = {
+        "self generated": 1,
+        "existing customer": 3
+    };
+
+    // Convert frontend assignment status into DB2 LOV IDs.
+    const assignmentStatusMap = {
+        "assign": 70,
+        "unassign": 71
+    };
+
+    const leadAvenueId = filters.leadSource
+        ? leadAvenueMap[
+            String(filters.leadSource).trim().toLowerCase()
+        ] ?? null
+        : null;
+
+    const assignStatusId = filters.status
+        ? assignmentStatusMap[
+            String(filters.status).trim().toLowerCase()
+        ] ?? null
+        : null;
+
+    if (filters.leadSource && leadAvenueId === null) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid lead type selected."
+        });
+    }
+
+    if (filters.status && assignStatusId === null) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid assignment status selected."
+        });
+    }
+
+    const searchRequest = {
+        LEAD_AVENUE_ID: leadAvenueId,
+        ASSIGN_STATUS_ID: assignStatusId,
+        CUSTOMER_NAME: filters.customerName?.trim() || null
+    };
+
+    const hasFilter = Object.values(searchRequest).some(
+        value => value !== null && value !== ""
+    );
+
+    if (!hasFilter) {
+        return res.status(400).json({
+            success: false,
+            message: "Please provide at least one search filter."
+        });
+    }
+
+    try {
+        const searchResponse = await fetch(
+            `${CAPI_BASE_URL}/core-api/LeadActivity?action=search`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${accessToken}`
+                },
+                body: JSON.stringify(searchRequest)
+            }
+        );
+
+        const searchData = await parseResponse(searchResponse);
+
+        if (!searchResponse.ok) {
+            return res.status(searchResponse.status).json({
+                success: false,
+                message:
+                    searchData.message ||
+                    searchData.error ||
+                    "Unable to search leads."
+            });
+        }
+
+        return res.json({
+            success: true,
+            leads: Array.isArray(searchData) ? searchData : []
+        });
+
+    } catch (error) {
+        console.error("Create Activity Lead Search Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to search leads."
+        });
+    }
+}
+
+// ==========================================
+// CREATE ACTIVITY - SAVE TO DB2
+// ==========================================
+if (
+    machine === "createActivity" &&
+    event === "CREATE_ACTIVITY"
+) {
+    const accessToken = payload.accessToken;
+    const activity = payload.activity;
+
+    if (!accessToken) {
+        return res.status(401).json({
+            success: false,
+            message: "Access token is required."
+        });
+    }
+
+    if (!activity || typeof activity !== "object") {
+        return res.status(400).json({
+            success: false,
+            message: "Activity details are required."
+        });
+    }
+
+    if (!activity.LEAD_ID) {
+        return res.status(400).json({
+            success: false,
+            message: "Lead ID is required."
+        });
+    }
+
+    try {
+        const activityResponse = await fetch(
+            `${CAPI_BASE_URL}/core-api/LeadActivity?action=create`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${accessToken}`
+                },
+                body: JSON.stringify(activity)
+            }
+        );
+
+        const activityData = await parseResponse(activityResponse);
+
+        if (!activityResponse.ok) {
+            return res.status(activityResponse.status).json({
+                success: false,
+                message:
+                    activityData.message ||
+                    activityData.error ||
+                    "Unable to save lead activity."
+            });
+        }
+
+        return res.json({
+            success: true,
+            message: "Activity saved successfully.",
+            activity: activityData
+        });
+
+    } catch (error) {
+        console.error("Create Activity Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to save lead activity."
+        });
+    }
+}
+
 
 
 

@@ -21,8 +21,8 @@ StringBuilder query = new StringBuilder(
     "avenue.LOV_VALUE AS LEAD_AVENUE, " +
     "l.CUSTOMER_NAME, " +
     "assign.LOV_VALUE AS ASSIGN_STATUS, " +
-    "l.ACCOUNT_TITLE, " +
-    "l.ACCOUNT_NUMBER, " +
+    "a.ACCOUNT_TITLE, " +
+    "a.ACCOUNT_NUMBER, " +
     "cvr.VISIT_DATETIME, " +
     "l.CURRENT_CITY, " +
     "l.EMAIL, " +
@@ -45,6 +45,9 @@ StringBuilder query = new StringBuilder(
     "l.REMARKS " +
 
     "FROM LMS.LEADS l " +
+
+    "LEFT JOIN LMS.ACCOUNTS a " +
+    "ON l.ACCOUNT_ID = a.ID " +
 
     "JOIN LMS.CUSTOMER_VISIT_REPORTS cvr " +
     "ON l.LEAD_ID = cvr.LEAD_ID " +

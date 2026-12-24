@@ -25,23 +25,23 @@ public class customerInfoQuery {
     }
 
     public static Map<String, String> insertLeadData(
-            customerInfoRequestDTO request) {
+        customerInfoRequestDTO request) {
 
-        Map<String, String> queryMapObj = new HashMap<>();
+    Map<String, String> queryMapObj = new HashMap<>();
 
-        String query =
-    "INSERT INTO LMS.LEADS " +
-    "(LEAD_AVENUE_ID, BRANCH_ID, CUSTOMER_NAME, CONTACT_NO, " +
-    "EMAIL, CURRENT_ADDRESS, CURRENT_CITY, CNIC, ACCOUNT_NUMBER, " +
-    "ACCOUNT_TITLE, STATUS_ID, ASSIGN_STATUS_ID, IS_SUBMITTED, " +
-    "CREATED_BY, REMARKS, CREATED_AT) " +
-    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? , ? , ? , CURRENT TIMESTAMP)";
+    String query =
+        "INSERT INTO LMS.LEADS " +
+        "(LEAD_AVENUE_ID, BRANCH_ID, CUSTOMER_NAME, CONTACT_NO, " +
+        "EMAIL, CURRENT_ADDRESS, CURRENT_CITY, CNIC, ACCOUNT_ID, " +
+        "STATUS_ID, ASSIGN_STATUS_ID, IS_SUBMITTED, CREATED_BY, " +
+        "REMARKS, CREATED_AT) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT TIMESTAMP)";
 
-        queryMapObj.put("queryString", query);
-        queryMapObj.put("errorMessage", "Lead insertion failed");
+    queryMapObj.put("queryString", query);
+    queryMapObj.put("errorMessage", "Lead insertion failed");
 
-        return queryMapObj;
-    }
+    return queryMapObj;
+}
 
     public static Map<String, String> insertCustomerData(
             customerInfoRequestDTO request) {
@@ -78,9 +78,7 @@ public class customerInfoQuery {
         "CURRENT_ADDRESS = ?, " +
         "CURRENT_CITY = ?, " +
         "CNIC = ?, " +
-        "ACCOUNT_NUMBER = ?, " +
-        "ACCOUNT_TITLE = ?, " +
-        "STATUS_ID = 3, " +
+        "ACCOUNT_ID = ?, " +
         "ASSIGN_STATUS_ID = ?, " +
         "IS_SUBMITTED = ?, " +
         "REMARKS = ? " +

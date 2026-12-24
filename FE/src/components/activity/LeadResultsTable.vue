@@ -44,22 +44,20 @@ defineEmits(['select'])
 
         <tbody>
           <tr v-for="lead in leads" :key="lead.leadId">
-            <td>{{ lead.leadId }}</td>
+            <td>{{ lead.createdAt || '-' }}</td>
 
-            <td>
-              {{ lead.leadSource === 'existing'
-                ? 'Existing Customer'
-                : 'Self Generated' }}
-            </td>
+            <td>{{ lead.leadAvenue || (lead.leadSource === 'existing'
+              ? 'Existing Customer'
+              : 'Self Generated') }}</td>
 
-            <td>{{ lead.customerName }}</td>
-            <td>{{ lead.branchCode || '-' }}</td>
+            <td>{{ lead.customerName || '-' }}</td>
+            <td>{{ lead.branchName || '-' }}</td>
             <td>
               <span class="status">
-                {{ lead.leadStatus }}
+                {{ lead.assignmentStatus || '-' }}
               </span>
             </td>
-            <td>{{ lead.assignedTo }}</td>
+            <td>{{ lead.remarks || '-' }}</td>
 
             <td>
               <button

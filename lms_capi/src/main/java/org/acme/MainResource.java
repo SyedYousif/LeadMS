@@ -512,4 +512,39 @@ public AuthenticatedUserDTO validateLogin(
 
     return user;
 }
+
+@GET
+@Path("/Account/{accountNumber}")
+@RolesAllowed("BRANCH_USER")
+@Produces(MediaType.APPLICATION_JSON)
+public tools.jackson.databind.JsonNode getAccountByNumber(
+        @PathParam("accountNumber") String accountNumber) {
+
+    logger.info("Account lookup request received");
+
+    if (accountNumber == null || accountNumber.isBlank()) {
+        throw new BadRequestException("Account number is required");
+    }
+
+    try {
+        tools.jackson.databind.JsonNode response =
+                mainService.getAccountByNumber(accountNumber.trim());
+
+        if (response == null || response.isNull()) {
+            throw new NotFoundException("Account not found");
+        }
+
+        logger.info("Account lookup completed successfully");
+
+        return response;
+
+    } catch (NotFoundException | BadRequestException e) {
+        throw e;
+
+    } catch (Exception e) {
+        logger.error("Account lookup failed", e);
+        throw new InternalServerErrorException(
+                "Unable to retrieve account details");
+    }
+}
 }

@@ -41,6 +41,7 @@
     <ExistingCustomerForm
   v-if="isExistingCustomer"
   :model-value="form"
+  :lookup-account="lookupAccount"
   @update:model-value="updateForm"
 />
 
@@ -279,6 +280,11 @@ export default {
       type: Object,
       default: () => ({}),
     },
+
+    lookupAccount: {
+    type: Function,
+    required: true
+  }
   },
 emits: [
   "save",

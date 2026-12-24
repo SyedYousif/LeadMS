@@ -7,6 +7,7 @@ import java.sql.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import org.acme.database.accountQueries.accountQuery;
 import org.acme.database.activityQueries.activityInsertQuery;
 import org.acme.database.activityQueries.activitySearchQuery;
 import org.acme.dtos.searchActivityRequestDTO;
@@ -432,6 +433,113 @@ if (timestamp != null) {
     return result;
     }
 
+    // =========================================
+// FIND ACCOUNT BY ACCOUNT NUMBER
+// =========================================
+
+public Map<String, Object> getAccountByNumber(
+        String accountNumber) throws Exception {
+
+    if (accountNumber == null || accountNumber.isBlank()) {
+        throw new IllegalArgumentException(
+                "Account number is required");
+    }
+
+    String normalizedAccountNumber = accountNumber.trim();
+
+    String query = accountQuery.getAccountByNumberQry()
+            .get("queryString");
+
+    try (Connection connection = datasources.getTieUpConnection();
+         PreparedStatement ps = connection.prepareStatement(query)) {
+
+        ps.setString(1, normalizedAccountNumber);
+
+        try (ResultSet rs = ps.executeQuery()) {
+
+            if (!rs.next()) {
+                return null;
+            }
+
+            Map<String, Object> account = new java.util.HashMap<>();
+
+            account.put("ID", rs.getLong("ID"));
+            account.put("ACCOUNT_NUMBER",
+                    rs.getString("ACCOUNT_NUMBER"));
+            account.put("ACCOUNT_TITLE",
+                    rs.getString("ACCOUNT_TITLE"));
+
+            if (rs.next()) {
+                throw new SQLException(
+                        "Multiple accounts found for the same account number");
+            }
+
+            return account;
+        }
+
+    } catch (Exception e) {
+
+        logger.error("Account lookup failed", e);
+        throw e;
+    }
+}
+
+// =========================================
+// REGISTER NEW ACCOUNT
+// =========================================
+
+public Long insertAccount(
+        String accountNumber,
+        String accountTitle) throws Exception {
+
+    if (accountNumber == null || accountNumber.isBlank()) {
+        throw new IllegalArgumentException(
+                "Account number is required");
+    }
+
+    if (accountTitle == null || accountTitle.isBlank()) {
+        throw new IllegalArgumentException(
+                "Account title is required");
+    }
+
+    String normalizedAccountNumber = accountNumber.trim();
+    String normalizedAccountTitle = accountTitle.trim();
+
+    String query = accountQuery.insertAccountQry()
+            .get("queryString");
+
+    try (Connection connection = datasources.getTieUpConnection();
+         PreparedStatement ps = connection.prepareStatement(
+                 query,
+                 new String[]{"ID"})) {
+
+        ps.setString(1, normalizedAccountNumber);
+        ps.setString(2, normalizedAccountTitle);
+
+        int rows = ps.executeUpdate();
+
+        if (rows != 1) {
+            throw new SQLException(
+                    "Account registration failed");
+        }
+
+        try (ResultSet keys = ps.getGeneratedKeys()) {
+
+            if (!keys.next()) {
+                throw new SQLException(
+                        "Unable to retrieve generated ACCOUNT ID");
+            }
+
+            return keys.getLong(1);
+        }
+
+    } catch (Exception e) {
+
+        logger.error("Account registration failed", e);
+        throw e;
+    }
+}
+
 
     
 
@@ -489,6 +597,43 @@ public customerInfoResponseDTO insertCustomerInformation(
         // =========================================
 
         Long leadId = request.getLEAD_ID();
+        Long existingLeadAvenueId = null;
+Long existingLeadAccountId = null;
+
+// For existing leads, retrieve authoritative database values.
+if (leadId != null) {
+
+    String existingLeadSql =
+            "SELECT LEAD_AVENUE_ID, ACCOUNT_ID " +
+            "FROM LMS.LEADS " +
+            "WHERE LEAD_ID = ? AND BRANCH_ID = ?";
+
+    try (PreparedStatement ps =
+                 connection.prepareStatement(existingLeadSql)) {
+
+        ps.setLong(1, leadId);
+
+        // branchId is resolved in STEP 1.
+        ps.setLong(2, branchId);
+
+        try (ResultSet rs = ps.executeQuery()) {
+
+            if (!rs.next()) {
+                throw new jakarta.ws.rs.ForbiddenException(
+                        "Lead not found or you are not authorized to update it");
+            }
+
+            existingLeadAvenueId =
+                    rs.getLong("LEAD_AVENUE_ID");
+
+            long existingAccountValue =
+                    rs.getLong("ACCOUNT_ID");
+
+            existingLeadAccountId =
+                    rs.wasNull() ? null : existingAccountValue;
+        }
+    }
+}
 
         int isSubmitted = request.getIS_SUBMITTED() == null
                 ? 0
@@ -509,6 +654,89 @@ public customerInfoResponseDTO insertCustomerInformation(
 
         long generatedLeadId;
         Long generatedReportId = null;
+
+        // =========================================
+// STEP 2A: RESOLVE ACCOUNT_ID
+// =========================================
+
+// Keep a single accountId variable for both the account lookup
+// and the subsequent LEADS insert/update.
+Long accountId = null;
+Long leadAvenueId;
+
+if (leadId != null) {
+
+    // Existing lead: database is authoritative.
+    leadAvenueId = existingLeadAvenueId;
+
+    if (!java.util.Objects.equals(leadAvenueId, request.getLEAD_AVENUE_ID())) {
+        throw new IllegalArgumentException(
+                "Lead avenue cannot be changed through Customer Information. " +
+                "Use the Convert to Client activity to convert an NTB lead.");
+    }
+
+} else {
+
+    // New lead: use the requested avenue.
+    leadAvenueId = request.getLEAD_AVENUE_ID();
+}
+
+if (leadAvenueId == null ||
+        (!Long.valueOf(1L).equals(leadAvenueId) &&
+         !Long.valueOf(3L).equals(leadAvenueId))) {
+    throw new IllegalArgumentException(
+            "Invalid lead avenue. Only NTB (1) and ETB (3) are allowed");
+}
+
+// ETB: Account number is mandatory and must exist.
+// For an existing ETB lead, this lookup intentionally allows the user
+// to select a different existing LMS.ACCOUNTS record. The lead is relinked
+// by updating LEADS.ACCOUNT_ID; the LMS.ACCOUNTS row is never modified.
+if (Long.valueOf(3L).equals(leadAvenueId)) {
+
+    String accountNumber = request.getACCOUNT_NUMBER();
+
+    if (accountNumber == null || accountNumber.isBlank()) {
+        throw new IllegalArgumentException(
+                "Account number is required for ETB leads");
+    }
+
+    String accountSql =
+            "SELECT ID FROM LMS.ACCOUNTS WHERE ACCOUNT_NUMBER = ?";
+
+    try (PreparedStatement ps =
+                 connection.prepareStatement(accountSql)) {
+
+        ps.setString(1, accountNumber.trim());
+
+        try (ResultSet rs = ps.executeQuery()) {
+
+            if (!rs.next()) {
+                throw new IllegalArgumentException(
+                        "Account number does not exist in LMS.ACCOUNTS");
+            }
+
+            accountId = rs.getLong("ID");
+
+            if (rs.next()) {
+                throw new SQLException(
+                        "Multiple accounts found for the same account number");
+            }
+        }
+    }
+
+} else if (Long.valueOf(1L).equals(leadAvenueId)) {
+
+    // NTB: Do not resolve or create accounts.
+    accountId = existingLeadAccountId;
+
+    if (accountId != null) {
+        throw new SQLException(
+                "An unconverted NTB lead must not have an ACCOUNT_ID");
+    }
+}
+// NTB: ACCOUNT_ID must remain NULL.
+// Do not look up or create an account here.
 
         // =========================================
         // STEP 3: UPDATE EXISTING RECORD
@@ -533,13 +761,17 @@ public customerInfoResponseDTO insertCustomerInformation(
                 ps.setString(5, request.getCURRENT_ADDRESS());
                 ps.setString(6, request.getCURRENT_CITY());
                 ps.setString(7, request.getCNIC());
-                ps.setString(8, request.getACCOUNT_NUMBER());
-                ps.setString(9, request.getACCOUNT_TITLE());
-                ps.setLong(10, assignStatusId);
-                ps.setInt(11, isSubmitted);
-                ps.setString(12, request.getREMARKS());
-                ps.setLong(13, leadId);
-                ps.setLong(14, branchId);
+
+if (accountId != null) {
+    ps.setLong(8, accountId);
+} else {
+    ps.setNull(8, Types.BIGINT);
+}
+                ps.setLong(9, assignStatusId);
+                ps.setInt(10, isSubmitted);
+                ps.setString(11, request.getREMARKS());
+                ps.setLong(12, leadId);
+                ps.setLong(13, branchId);
 
                 int rows = ps.executeUpdate();
 
@@ -642,23 +874,28 @@ public customerInfoResponseDTO insertCustomerInformation(
                                  new String[]{"LEAD_ID"})) {
 
                 ps.setLong(1, request.getLEAD_AVENUE_ID());
-                ps.setLong(2, branchId);
-                ps.setString(3, request.getCUSTOMER_NAME());
-                ps.setString(4, request.getCONTACT_NO());
-                ps.setString(5, request.getEMAIL());
-                ps.setString(6, request.getCURRENT_ADDRESS());
-                ps.setString(7, request.getCURRENT_CITY());
-                ps.setString(8, request.getCNIC());
-                ps.setString(9, request.getACCOUNT_NUMBER());
-                ps.setString(10, request.getACCOUNT_TITLE());
+ps.setLong(2, branchId);
+ps.setString(3, request.getCUSTOMER_NAME());
+ps.setString(4, request.getCONTACT_NO());
+ps.setString(5, request.getEMAIL());
+ps.setString(6, request.getCURRENT_ADDRESS());
+ps.setString(7, request.getCURRENT_CITY());
+ps.setString(8, request.getCNIC());
 
-                // Every new lead starts Under Follow Up.
-                ps.setLong(11, 3L);
+// Resolved ACCOUNT_ID (ETB) or NULL (NTB)
+if (accountId != null) {
+    ps.setLong(9, accountId);
+} else {
+    ps.setNull(9, Types.BIGINT);
+}
 
-                ps.setLong(12, assignStatusId);
-                ps.setInt(13, isSubmitted);
-                ps.setLong(14, request.getCREATED_BY());
-                ps.setString(15, request.getREMARKS());
+// Every new lead starts Under Follow Up.
+ps.setLong(10, 3L);
+
+ps.setLong(11, assignStatusId);
+ps.setInt(12, isSubmitted);
+ps.setLong(13, request.getCREATED_BY());
+ps.setString(14, request.getREMARKS());
 
                 int rows = ps.executeUpdate();
 
@@ -1219,11 +1456,20 @@ if (request.getBRANCH_ID() == null) {
 }
 
 String leadQuery =
-        "SELECT LEAD_AVENUE_ID, ACCOUNT_NUMBER, ACCOUNT_TITLE, BRANCH_ID " +
-        "FROM LMS.LEADS " +
-        "WHERE LEAD_ID = ?";
+        "SELECT l.LEAD_AVENUE_ID, " +
+        "l.ACCOUNT_ID, " +
+        "l.STATUS_ID, " +
+        "l.BRANCH_ID, " +
+        "a.ACCOUNT_NUMBER, " +
+        "a.ACCOUNT_TITLE " +
+        "FROM LMS.LEADS l " +
+        "LEFT JOIN LMS.ACCOUNTS a " +
+        "ON l.ACCOUNT_ID = a.ID " +
+        "WHERE l.LEAD_ID = ? AND l.BRANCH_ID = ?";
 
 Long leadAvenueId;
+Long existingAccountId;
+Long currentStatusId;
 String existingAccountNumber;
 String existingAccountTitle;
 Integer leadBranchId;
@@ -1232,6 +1478,7 @@ try (PreparedStatement ps =
              connection.prepareStatement(leadQuery)) {
 
     ps.setLong(1, request.getLEAD_ID());
+    ps.setLong(2,request.getBRANCH_ID());
 
     try (ResultSet rs = ps.executeQuery()) {
 
@@ -1243,12 +1490,15 @@ try (PreparedStatement ps =
         }
 
         leadAvenueId = rs.getLong("LEAD_AVENUE_ID");
-        existingAccountNumber = rs.getString("ACCOUNT_NUMBER");
-        existingAccountTitle = rs.getString("ACCOUNT_TITLE");
 
-        int branchId = rs.getInt("BRANCH_ID");
+Long accountIdValue = rs.getLong("ACCOUNT_ID");
+existingAccountId = rs.wasNull() ? null : accountIdValue;
+currentStatusId = rs.getLong("STATUS_ID");
+existingAccountNumber = rs.getString("ACCOUNT_NUMBER");
+existingAccountTitle = rs.getString("ACCOUNT_TITLE");
 
-        leadBranchId = rs.wasNull() ? null : branchId;
+Integer branchId = rs.getInt("BRANCH_ID");
+leadBranchId = rs.wasNull() ? null : branchId;
     }
 }
 
@@ -1260,59 +1510,187 @@ if (leadBranchId == null
             "You are not authorized to add an activity to this lead"
     );
 }
+// =========================================
+// VALIDATE LEAD STATUS AND AVENUE
+// =========================================
+
+// Only these lead statuses are valid.
+if (!Long.valueOf(1L).equals(currentStatusId) &&
+        !Long.valueOf(2L).equals(currentStatusId) &&
+        !Long.valueOf(3L).equals(currentStatusId)) {
+
+    throw new IllegalArgumentException(
+            "Invalid current lead status");
+}
+
+// Only these lead avenues are supported for conversion.
+if (!Long.valueOf(1L).equals(leadAvenueId) &&
+        !Long.valueOf(3L).equals(leadAvenueId)) {
+
+    throw new IllegalArgumentException(
+            "Only NTB and ETB leads can be converted into clients");
+}
+
+// A lead already converted or closed cannot be converted again.
+if (Long.valueOf(2L).equals(currentStatusId) &&
+        Long.valueOf(2L).equals(request.getNEW_STATUS_ID())) {
+
+    throw new IllegalArgumentException(
+            "This lead has already been converted into a client");
+}
+
+if (Long.valueOf(1L).equals(currentStatusId) &&
+        Long.valueOf(2L).equals(request.getNEW_STATUS_ID())) {
+
+    throw new IllegalArgumentException(
+            "A closed lead cannot be converted into a client");
+}
 
 
         // =========================================
         // STEP 2: DETERMINE ACCOUNT DETAILS
         // =========================================
 
-        String convertedAccountNo;
-        String convertedAccountTitle;
+        // =========================================
+// STEP 2: DETERMINE ACCOUNT DETAILS
+// =========================================
 
-        if (leadAvenueId == 1L) {
+String convertedAccountNo = null;
+String convertedAccountTitle = null;
 
-            // NTB: Account details come from the request
+Long newAccountId = existingAccountId;
 
-            convertedAccountNo =
-                    request.getCONVERTED_ACCOUNT_NO();
+// A conversion occurs when the lead moves
+// from Under Follow Up (3) to Converted (2).
+boolean isConversion =
+        Long.valueOf(3L).equals(currentStatusId) &&
+        Long.valueOf(2L).equals(request.getNEW_STATUS_ID());
 
-            convertedAccountTitle =
-                    request.getCONVERTED_ACCOUNT_TITLE();
+if (isConversion) {
 
-            if (convertedAccountNo == null
-                    || convertedAccountNo.isBlank()) {
-                throw new IllegalArgumentException(
-                        "Converted account number is required for NTB"
-                );
-            }
+    if (Long.valueOf(1L).equals(leadAvenueId)) {
 
-            if (convertedAccountTitle == null
-                    || convertedAccountTitle.isBlank()) {
-                throw new IllegalArgumentException(
-                        "Converted account title is required for NTB"
-                );
-            }
+        // NTB CONVERSION: A new account is mandatory.
 
-        } else if (leadAvenueId == 3L) {
+        convertedAccountNo =
+                request.getCONVERTED_ACCOUNT_NO();
 
-            // ETB: Account details come from the existing LEADS record
+        convertedAccountTitle =
+                request.getCONVERTED_ACCOUNT_TITLE();
 
-            convertedAccountNo = existingAccountNumber;
-            convertedAccountTitle = existingAccountTitle;
-
-            if (convertedAccountNo == null
-                    || convertedAccountTitle == null) {
-                throw new SQLException(
-                        "Existing account details are missing for this ETB lead"
-                );
-            }
-
-        } else {
+        if (convertedAccountNo == null ||
+                convertedAccountNo.isBlank()) {
             throw new IllegalArgumentException(
-                    "Unsupported LEAD_AVENUE_ID: " + leadAvenueId
-            );
+                    "Account number is required for NTB conversion");
         }
 
+        if (convertedAccountTitle == null ||
+                convertedAccountTitle.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Account title is required for NTB conversion");
+        }
+
+        convertedAccountNo = convertedAccountNo.trim();
+        convertedAccountTitle = convertedAccountTitle.trim();
+
+        // Reject an account number that already exists.
+        String checkAccountSql =
+                "SELECT ID FROM LMS.ACCOUNTS WHERE ACCOUNT_NUMBER = ?";
+
+        try (PreparedStatement ps =
+                     connection.prepareStatement(checkAccountSql)) {
+
+            ps.setString(1, convertedAccountNo);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    throw new IllegalArgumentException(
+                            "This account number already exists");
+                }
+            }
+        }
+
+        // Insert the new account using the SAME transaction connection.
+        String insertAccountSql =
+                "INSERT INTO LMS.ACCOUNTS " +
+                "(ACCOUNT_NUMBER, ACCOUNT_TITLE) VALUES (?, ?)";
+
+        try (PreparedStatement ps =
+                     connection.prepareStatement(
+                             insertAccountSql,
+                             new String[]{"ID"})) {
+
+            ps.setString(1, convertedAccountNo);
+            ps.setString(2, convertedAccountTitle);
+
+            if (ps.executeUpdate() != 1) {
+                throw new SQLException(
+                        "Failed to create account");
+            }
+
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+
+                if (!rs.next()) {
+                    throw new SQLException(
+                            "Could not retrieve generated account ID");
+                }
+
+                newAccountId = rs.getLong(1);
+            }
+        }
+
+    } else if (Long.valueOf(3L).equals(leadAvenueId)) {
+
+        // ETB CONVERSION: Use the already-linked account.
+// ETB CONVERSION:
+    // Validate the account number entered by the user
+    // against the account already linked to this lead.
+
+    if (existingAccountId == null ||
+            existingAccountNumber == null ||
+            existingAccountTitle == null) {
+
+        throw new SQLException(
+                "Existing ETB account details are missing");
+    }
+
+    String enteredAccountNumber =
+            request.getCONVERTED_ACCOUNT_NO();
+
+    if (enteredAccountNumber == null ||
+            enteredAccountNumber.isBlank()) {
+
+        throw new IllegalArgumentException(
+                "Please enter the linked account number");
+    }
+
+    enteredAccountNumber = enteredAccountNumber.trim();
+
+    if (!enteredAccountNumber.equals(existingAccountNumber.trim())) {
+
+        throw new IllegalArgumentException(
+                "The entered account number does not match the account linked to this lead");
+    }
+
+    // Use the authoritative account details from DB2.
+    // Do not create another account or change ACCOUNT_ID.
+
+    convertedAccountNo = existingAccountNumber;
+    convertedAccountTitle = existingAccountTitle;
+
+    newAccountId = existingAccountId;
+
+    } else {
+        throw new IllegalArgumentException(
+                "Unsupported lead avenue");
+    }
+
+} else if (leadAvenueId == 3L && existingAccountId != null) {
+
+    // Ordinary ETB activity: retain existing account details.
+    convertedAccountNo = existingAccountNumber;
+    convertedAccountTitle = existingAccountTitle;
+}
         // =========================================
         // STEP 3: INSERT ACTIVITY
         // =========================================
@@ -1336,7 +1714,7 @@ if (leadBranchId == null
                 ps.setTimestamp(
                         i++,
                         Timestamp.valueOf(
-                                request.getACTIVITY_DATETIME().atStartOfDay()
+                                request.getACTIVITY_DATETIME()
                         )
                 );
             } else {
@@ -1351,24 +1729,32 @@ if (leadBranchId == null
             ps.setString(i++, request.getCOMMENT_TEXT());
 
             // Account details resolved by the backend
-            ps.setString(i++, convertedAccountNo);
+           if (isConversion) {
+    ps.setString(i++, convertedAccountNo);
+} else {
+    ps.setNull(i++, Types.VARCHAR);
+}
 
             ps.setObject(i++, request.getNEXT_ACTION_ID());
 
             if (request.getNEXT_FOLLOWUP_AT() != null) {
-                ps.setDate(
+                ps.setTimestamp(
                         i++,
-                        java.sql.Date.valueOf(
+                        Timestamp.valueOf(
                                 request.getNEXT_FOLLOWUP_AT()
                         )
                 );
             } else {
-                ps.setNull(i++, Types.DATE);
+                ps.setNull(i++, Types.TIMESTAMP);
             }
 
             ps.setObject(i++, request.getCREATED_BY());
 
-            ps.setString(i++, convertedAccountTitle);
+            if (isConversion) {
+    ps.setString(i++, convertedAccountTitle);
+} else {
+    ps.setNull(i++, Types.VARCHAR);
+}
 
             int insertedRows = ps.executeUpdate();
 
@@ -1389,59 +1775,73 @@ if (leadBranchId == null
         }
 
         // =========================================
-        // STEP 4: UPDATE LEADS TABLE
-        // =========================================
+// STEP 4: UPDATE LEADS TABLE
+// =========================================
 
-        String updateLeadQuery;
+String updateLeadQuery;
 
-        if (leadAvenueId == 1L) {
+if (isConversion) {
 
-            // NTB: Update status AND account details
+    // =========================================
+    // CONVERSION: NTB OR ETB -> ETB CLIENT
+    // =========================================
 
-            updateLeadQuery =
-                    "UPDATE LMS.LEADS " +
-                    "SET STATUS_ID = ?, " +
-                    "ACCOUNT_NUMBER = ?, " +
-                    "ACCOUNT_TITLE = ? " +
-                    "WHERE LEAD_ID = ?";
+    if (newAccountId == null) {
+        throw new SQLException(
+                "Account ID is missing during client conversion"
+        );
+    }
 
-            try (PreparedStatement ps =
-                         connection.prepareStatement(updateLeadQuery)) {
+    updateLeadQuery =
+        "UPDATE LMS.LEADS " +
+        "SET STATUS_ID = ?, " +
+        "LEAD_AVENUE_ID = 3, " +
+        "ACCOUNT_ID = ? " +
+        "WHERE LEAD_ID = ? " +
+        "AND BRANCH_ID = ? " +
+        "AND STATUS_ID = 3 " +
+        "AND LEAD_AVENUE_ID IN (1, 3)";
 
-                ps.setObject(1, request.getNEW_STATUS_ID());
-                ps.setString(2, convertedAccountNo);
-                ps.setString(3, convertedAccountTitle);
-                ps.setLong(4, request.getLEAD_ID());
+    try (PreparedStatement ps =
+                 connection.prepareStatement(updateLeadQuery)) {
 
-                if (ps.executeUpdate() != 1) {
-                    throw new SQLException(
-                            "Failed to update NTB lead"
-                    );
-                }
-            }
+        ps.setLong(1, request.getNEW_STATUS_ID());
+        ps.setLong(2, newAccountId);
+        ps.setLong(3, request.getLEAD_ID());
+        ps.setLong(4, leadBranchId);
 
-        } else {
-
-            // ETB: Update status only; preserve account details
-
-            updateLeadQuery =
-                    "UPDATE LMS.LEADS " +
-                    "SET STATUS_ID = ? " +
-                    "WHERE LEAD_ID = ?";
-
-            try (PreparedStatement ps =
-                         connection.prepareStatement(updateLeadQuery)) {
-
-                ps.setObject(1, request.getNEW_STATUS_ID());
-                ps.setLong(2, request.getLEAD_ID());
-
-                if (ps.executeUpdate() != 1) {
-                    throw new SQLException(
-                            "Failed to update ETB lead status"
-                    );
-                }
-            }
+        if (ps.executeUpdate() != 1) {
+            throw new SQLException(
+                    "Failed to convert lead into an ETB client"
+            );
         }
+    }
+
+} else {
+
+    // =========================================
+    // NORMAL ACTIVITY: UPDATE STATUS ONLY
+    // =========================================
+
+    updateLeadQuery =
+            "UPDATE LMS.LEADS " +
+            "SET STATUS_ID = ? " +
+            "WHERE LEAD_ID = ? AND BRANCH_ID = ?";
+
+    try (PreparedStatement ps =
+                 connection.prepareStatement(updateLeadQuery)) {
+
+        ps.setLong(1, request.getNEW_STATUS_ID());
+        ps.setLong(2, request.getLEAD_ID());
+        ps.setLong(3, leadBranchId);
+
+        if (ps.executeUpdate() != 1) {
+            throw new SQLException(
+                    "Failed to update lead status"
+            );
+        }
+    }
+}
 
         // =========================================
         // STEP 5: COMMIT BOTH OPERATIONS

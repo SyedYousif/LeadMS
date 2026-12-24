@@ -283,6 +283,43 @@ try {
     throw e;
 }
 }
+@GET
+@Path("/account/{accountNumber}")
+@Produces(MediaType.APPLICATION_JSON)
+public Response getAccountByNumber(
+        @PathParam("accountNumber") String accountNumber) throws Exception {
+
+    logger.info("Received Account Lookup request");
+
+    if (accountNumber == null || accountNumber.isBlank()) {
+        throw new BadRequestException("Account number is required");
+    }
+
+    try {
+        var account = mainService.getAccountByNumber(accountNumber);
+
+        if (account == null) {
+            throw new NotFoundException(
+                    "Account not found in LMS.ACCOUNTS"
+            );
+        }
+
+        logger.info("Account Lookup completed successfully");
+
+        return Response.ok(account).build();
+
+    } catch (NotFoundException | BadRequestException e) {
+        throw e;
+
+    } catch (Exception e) {
+        logger.errorf(
+                "Account Lookup failed. Exception: %s",
+                e.getClass().getSimpleName()
+        );
+
+        throw e;
+    }
+}
 
 
 }

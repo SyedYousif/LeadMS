@@ -6,6 +6,10 @@ const props = defineProps({
   modelValue: {
     type: Object,
     required: true
+  },
+   isExistingCustomer: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -159,40 +163,40 @@ function update(field, value) {
         </template>
 
         <!-- CONVERT TO CLIENT -->
-        <template v-if="modelValue.leadStatus === 'Convert To Client'">
+        <!-- CONVERT TO CLIENT -->
+<template v-if="modelValue.leadStatus === 'Convert To Client'">
 
-          <div class="field-row">
-            <label>Comments/Detail</label>
+  <div class="field-row">
+    <label>Comments/Detail</label>
 
-            <textarea
-              rows="3"
-              placeholder="Enter comments or details..."
-              :value="modelValue.comments"
-              @input="update('comments', $event.target.value)"
-            ></textarea>
-          </div>
+    <textarea
+      rows="3"
+      placeholder="Enter comments or details..."
+      :value="modelValue.comments"
+      @input="update('comments', $event.target.value)"
+    ></textarea>
+  </div>
 
-          <div class="field-row">
-            <label>Account Number <span>*</span></label>
+  <div class="field-row">
+  <label>Account Number <span>*</span></label>
 
-            <input
-              :value="modelValue.accountNumber"
-              placeholder="Enter Account Number"
-              @input="update('accountNumber', $event.target.value)"
-            />
-          </div>
+  <input
+    :value="modelValue.accountNumber"
+    placeholder="Enter linked account number"
+    @input="update('accountNumber', $event.target.value)"
+  />
+</div>
 
-          <div class="field-row">
-            <label>Account Title</label>
+<div class="field-row">
+  <label>Account Title <span>*</span></label>
 
-            <input
-              :value="modelValue.accountTitle"
-              placeholder="Account Title"
-              readonly
-            />
-          </div>
-
-        </template>
+  <input
+    :value="modelValue.accountTitle"
+    placeholder="Account title will appear after verification"
+    readonly
+  />
+</div>
+</template>
 
         <!-- UNDER FOLLOW UP -->
         <template v-if="modelValue.leadStatus === 'Under Follow Up'">

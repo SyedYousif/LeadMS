@@ -1,6 +1,7 @@
 package org.acme.dtos;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
@@ -10,7 +11,7 @@ public class insertActivityRequestDTO {
 
     private Long LEAD_ID;
 
-    private LocalDate ACTIVITY_DATETIME;
+    private LocalDateTime ACTIVITY_DATETIME;
 
     private Long ACTIVITY_TYPE_ID;
 
@@ -30,7 +31,7 @@ public class insertActivityRequestDTO {
 
     private Long NEXT_ACTION_ID;
 
-    private LocalDate NEXT_FOLLOWUP_AT;
+    private LocalDateTime NEXT_FOLLOWUP_AT;
 
     //temporary
     private Long CREATED_BY;
@@ -99,12 +100,12 @@ public class insertActivityRequestDTO {
     }
 
 
-    public LocalDate getNEXT_FOLLOWUP_AT() {
+    public LocalDateTime getNEXT_FOLLOWUP_AT() {
         return NEXT_FOLLOWUP_AT;
     }
 
 
-    public void setNEXT_FOLLOWUP_AT(LocalDate nEXT_FOLLOWUP_AT) {
+    public void setNEXT_FOLLOWUP_AT(LocalDateTime nEXT_FOLLOWUP_AT) {
         NEXT_FOLLOWUP_AT = nEXT_FOLLOWUP_AT;
     }
 
@@ -128,11 +129,11 @@ public class insertActivityRequestDTO {
         LEAD_ID = lEAD_ID;
     }
 
-    public LocalDate getACTIVITY_DATETIME() {
+    public LocalDateTime getACTIVITY_DATETIME() {
         return ACTIVITY_DATETIME;
     }
 
-    public void setACTIVITY_DATETIME(LocalDate aCTIVITY_DATETIME) {
+    public void setACTIVITY_DATETIME(LocalDateTime aCTIVITY_DATETIME) {
         ACTIVITY_DATETIME = aCTIVITY_DATETIME;
     }
 

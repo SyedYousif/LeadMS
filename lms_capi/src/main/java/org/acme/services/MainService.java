@@ -167,4 +167,27 @@ public AuthenticatedUserDTO getAuthenticatedUser(String keycloakUserId) {
         throw e;
     }
 }
+
+public tools.jackson.databind.JsonNode getAccountByNumber(
+        String accountNumber) {
+
+    logger.info("Starting DA call for Account Lookup");
+
+    try {
+        tools.jackson.databind.JsonNode response =
+                dataaccessApi.fetchAccountByNumber(accountNumber);
+
+        logger.info("DA call successful for Account Lookup");
+
+        return response;
+
+    } catch (RuntimeException e) {
+        logger.errorf(
+                "DA call failed for Account Lookup. Exception: %s",
+                e.getClass().getSimpleName()
+        );
+
+        throw e;
+    }
+}
 }

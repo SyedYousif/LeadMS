@@ -28,7 +28,7 @@ public class custInfoSearchQuery {
             "visiting.LOV_VALUE AS PERSONS_VISITING, " +
             "customerType.LOV_VALUE AS CUSTOMER_TYPE, " +
             "cvr.BANKING_WITH, cvr.KEY_PERSONS_MET, " +
-            "l.ACCOUNT_NUMBER, cvr.OTHER_BANKS_FACILITIES, " +
+            "a.ACCOUNT_NUMBER, cvr.OTHER_BANKS_FACILITIES, " +
             "cvr.PREMISES_ADDRESS, cvr.INDUSTRY_SECTOR, " +
             "classification.LOV_VALUE AS CLASSIFICATION, " +
             "cvr.NEXT_VISIT_DEPT, cvr.NEXT_VISIT_OFFICIALS, " +
@@ -37,9 +37,12 @@ public class custInfoSearchQuery {
             "cvr.VISIT_SUMMARY, " +
             "status.NAME AS STATUS, " +
             "assign.LOV_VALUE AS ASSIGN_STATUS, " +
-            "l.CNIC, l.ACCOUNT_TITLE, l.CREATED_BY " +
+            "l.CNIC, a.ACCOUNT_TITLE, l.CREATED_BY " +
 
             "FROM LMS.LEADS l " +
+
+            "LEFT JOIN LMS.ACCOUNTS a " +
+            "ON l.ACCOUNT_ID = a.ID " +
 
             "INNER JOIN LMS.CUSTOMER_VISIT_REPORTS cvr " +
             "ON l.LEAD_ID = cvr.LEAD_ID " +

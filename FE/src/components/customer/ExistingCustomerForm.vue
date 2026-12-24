@@ -1,19 +1,75 @@
 
 <script setup>
+import { ref } from "vue";
+
 const props = defineProps({
   modelValue: {
     type: Object,
     required: true
+  },
+  lookupAccount: {
+    type: Function,
+    required: true
   }
-})
+});
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(["update:modelValue"]);
+
+const lookupLoading = ref(false);
+const lookupError = ref("");
 
 function update(field, value) {
-  emit('update:modelValue', {
+  emit("update:modelValue", {
     ...props.modelValue,
     [field]: value
-  })
+  });
+}
+
+// Clear the previous title whenever the account number changes.
+function handleAccountNumberInput(value) {
+  lookupError.value = "";
+
+  emit("update:modelValue", {
+    ...props.modelValue,
+    accountNumber: value,
+    accountTitle: ""
+  });
+}
+
+// Look up the account when the user leaves the account number field.
+async function handleAccountLookup() {
+  const accountNumber = props.modelValue.accountNumber?.trim();
+
+  lookupError.value = "";
+
+  if (!accountNumber) {
+    update("accountTitle", "");
+    return;
+  }
+
+  lookupLoading.value = true;
+
+  try {
+    const account = await props.lookupAccount(accountNumber);
+
+    // Prevent an old lookup response from populating a changed account number.
+    if (
+      props.modelValue.accountNumber?.trim() !== accountNumber
+    ) {
+      return;
+    }
+
+    update("accountTitle", account.ACCOUNT_TITLE || "");
+
+  } catch (error) {
+    update("accountTitle", "");
+
+    lookupError.value =
+      error.message || "Unable to find this account.";
+
+  } finally {
+    lookupLoading.value = false;
+  }
 }
 </script>
 
@@ -23,23 +79,34 @@ function update(field, value) {
     <h2>Existing Customer</h2>
 
     <div class="form-grid">
-      <div class="field">
-        <label>Account Number <span>*</span></label>
-        <input
-          :value="modelValue.accountNumber"
-          placeholder="Enter Account Number"
-          @input="update('accountNumber', $event.target.value)"
-        />
-      </div>
+     <div class="field">
+  <label>Account Number <span>*</span></label>
 
-      <div class="field">
-        <label>Account Title</label>
-        <input
-  :value="modelValue.accountTitle"
-  placeholder="Enter Account Title"
-  @input="update('accountTitle', $event.target.value)"
-/>
-      </div>
+  <input
+    :value="modelValue.accountNumber"
+    placeholder="Enter Account Number"
+    @input="handleAccountNumberInput($event.target.value)"
+    @blur="handleAccountLookup"
+  />
+
+  <small v-if="lookupLoading">
+    Looking up account...
+  </small>
+
+  <small v-if="lookupError" class="lookup-error">
+    {{ lookupError }}
+  </small>
+</div>
+
+<div class="field">
+  <label>Account Title</label>
+
+  <input
+    :value="modelValue.accountTitle"
+    placeholder="Account title will populate automatically"
+    readonly
+  />
+</div>
 
       <div class="field full">
         <label>Customer Name <span>*</span></label>
@@ -172,6 +239,11 @@ h2:not(:first-child) {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.lookup-error {
+  color: #c0392b;
+  font-size: 12px;
 }
 
 .field label {

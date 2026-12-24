@@ -1,6 +1,10 @@
 
 <script setup>
 const props = defineProps({
+  branchCode: {
+    type: String,
+    default: ''
+  },
   modelValue: {
     type: Object,
     required: true
@@ -34,9 +38,8 @@ function update(field, value) {
           @change="update('leadSource', $event.target.value)"
         >
           <option value="">Select</option>
-          <option>Existing Customer</option>
-          <option>Vendors/Disturbutors/Suppliers</option>
-          <option>Self Generated</option>
+          <option value="Self Generated">Self Generated</option>
+          <option value="Existing Customer">Existing Customer</option>
         </select>
       </div>
 
@@ -63,11 +66,12 @@ function update(field, value) {
 
       <div class="field">
         <label>Branch Code</label>
-       <select
-       :value='modelValue.branchCode'
-       @change="update('branchCode', $event.target.value)">
-       <option value="">Select</option>
-      </select>
+        <input
+          :value="branchCode || 'Branch code unavailable'"
+          readonly
+          aria-readonly="true"
+          class="readonly-branch"
+        />
       </div>
 
     </div>
@@ -126,6 +130,12 @@ h2 {
   padding: 10px 12px;
   background: white;
   font-size: 13px;
+}
+
+.field input.readonly-branch {
+  background: #f3f6f9;
+  color: #526477;
+  cursor: not-allowed;
 }
 
 .actions {
