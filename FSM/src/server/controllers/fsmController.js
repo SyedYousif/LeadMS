@@ -98,8 +98,6 @@ exports.handleFSMEvent = async (req, res) => {
 
             const tokenData = await parseResponse(loginResponse);
 
-            console.log("CAPI Login Response:", tokenData);
-
             if (!loginResponse.ok || !tokenData.access_token) {
 
                 const errorMessage =
@@ -216,14 +214,15 @@ exports.handleFSMEvent = async (req, res) => {
             });
 
             // Return successful login result to FE.
-            return res.json({
-                success: true,
-                user: currentUser,
-                token: tokenData.access_token,
-                refreshToken: tokenData.refresh_token || null,
-                role: payload.role,
-                machineState: authMachine.getSnapshot().state
-            });
+           return res.json({
+    success: true,
+    user: currentUser,
+    token: tokenData.access_token,
+    refreshToken: tokenData.refresh_token || null,
+    expiresIn: tokenData.expires_in,
+    role: payload.role,
+    machineState: authMachine.getSnapshot().state
+});
         }
 
 
@@ -589,6 +588,54 @@ if (
     }
 }
 
+if (
+    machine === "reports" &&
+    event === "LOAD_BRANCHES"
+) {
+    const accessToken = payload.accessToken;
+
+    if (!accessToken) {
+        return res.status(401).json({
+            success: false,
+            message: "Access token is required."
+        });
+    }
+
+    try {
+        const response = await fetch(
+            `${CAPI_BASE_URL}/core-api/Branches`,
+            {
+                method: "GET",
+                headers: {
+                    "Authorization": `Bearer ${accessToken}`
+                }
+            }
+        );
+
+        const data = await parseResponse(response);
+
+        if (!response.ok) {
+            return res.status(response.status).json({
+                success: false,
+                message: data.message || "Unable to load branches."
+            });
+        }
+
+        return res.json({
+            success: true,
+            branches: Array.isArray(data) ? data : []
+        });
+
+    } catch (error) {
+        console.error("Load Branches Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to load branches."
+        });
+    }
+}
+
 
 // ==========================================
 // VIEW REPORT - BRANCH USER & HELPDESK
@@ -661,9 +708,9 @@ if (
         CUSTOMER_NAME: filters.customer || null,
         CONTACT_NO: filters.contactNumber || null,
         CNIC: filters.cnic || null,
-        BRANCH_CODE: role === "helpdesk"
-            ? (filters.branchCode || null)
-            : null,
+        BRANCH_CODE: role === "branch"
+    ? (payload.branchCode || filters.branchCode || null)
+    : (filters.branchCode || null),
         DateFrom: filters.dateFrom || null,
         DateTo: filters.dateTo || null,
 
@@ -675,7 +722,6 @@ if (
     // Ensure at least one search filter is provided.
     const hasFilter = Object.entries(reportRequest).some(
         ([key, value]) =>
-            key !== "IS_SUBMITTED" &&
             value !== null &&
             value !== ""
     );

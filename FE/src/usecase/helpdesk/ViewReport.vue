@@ -1,16 +1,17 @@
 
 <template>
-  <MegaSetViewReport
+<MegaSetViewReport
     :configObj="configurationObject"
     :reportRecords="reportRecords"
+    :branches="branches"
     @search="handleSearch"
     @download-excel="handleDownloadExcel"
     @download-pdf="handleDownloadPDF"
-  />
+/>
 </template>
 
 <script>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import MegaSetViewReport from '../../megasets/MegaSetViewReport.vue'
 import { authService } from '../../services/authService.js'
 import { sendFSMEvent } from "../../services/fsmService.js"
@@ -32,6 +33,8 @@ export default {
 
     const reportRecords = ref([])
 
+    const branches = ref([])
+
     const configurationObject = {
       screenTitle: 'View Report',
 
@@ -43,6 +46,32 @@ export default {
         userId: currentUser?.userId
       }
     }
+
+async function loadBranches() {
+
+    try {
+        const result = await sendFSMEvent(
+            "reports",
+            "LOAD_BRANCHES",
+            {
+                accessToken: sessionStorage.getItem("authToken"),
+                role: "helpdesk"
+            }
+        )
+
+        if (result.success) {
+            branches.value = result.branches || []
+        } else {
+            alert(result.message || "Unable to load branches.")
+        }
+
+    } catch (error) {
+        console.error("Branch Loading Error:", error)
+        alert("Unable to load branches.")
+    }
+}
+
+onMounted(loadBranches)
 
     async function handleSearch(filters) {
       reportRecords.value = []
@@ -83,6 +112,7 @@ export default {
     return {
       configurationObject,
       reportRecords,
+      branches,
       handleSearch,
       handleDownloadExcel,
       handleDownloadPDF

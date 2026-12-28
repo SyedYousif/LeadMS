@@ -18,6 +18,10 @@ const props = defineProps({
     type: String,
     default: "",
   },
+  branches: {
+    type: Array,
+    default: () => []
+}
 });
 const showPopup = ref(false);
 const popupMessage = ref("");
@@ -32,12 +36,6 @@ function closePopup() {
 }
 
 const emit = defineEmits(["update:modelValue", "search", "clear"]);
-
-const branches = [
-  { value: "001", label: "001 - Main Branch" },
-  { value: "002", label: "002 - Gulberg Branch" },
-  { value: "003", label: "003 - DHA Branch" },
-];
 
 function update(field, value) {
   emit("update:modelValue", {
@@ -268,19 +266,20 @@ openPopup("Future Date is not Allowed");
         <label>Branch Code</label>
 
         <select
-          v-if="role === 'helpdesk'"
-          :value="modelValue.branchCode"
-          @change="update('branchCode', $event.target.value)"
-        >
-          <option value="">All Branches</option>
-          <option
-            v-for="branch in branches"
-            :key="branch.value"
-            :value="branch.value"
-          >
-            {{ branch.label }}
-          </option>
-        </select>
+    v-if="role === 'helpdesk'"
+    :value="modelValue.branchCode"
+    @change="update('branchCode', $event.target.value)"
+>
+    <option value="">All Branches</option>
+
+    <option
+        v-for="branch in branches"
+        :key="branch.BRANCH_CODE"
+        :value="branch.BRANCH_CODE"
+    >
+        {{ branch.BRANCH_CODE }} - {{ branch.BRANCH_NAME }}
+    </option>
+</select>
 
         <input
           v-else

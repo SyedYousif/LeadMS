@@ -547,4 +547,15 @@ public tools.jackson.databind.JsonNode getAccountByNumber(
                 "Unable to retrieve account details");
     }
 }
+
+@GET
+@Path("/Branches")
+@RolesAllowed("HELPDESK_USER")
+@Produces(MediaType.APPLICATION_JSON)
+public List<branchDTO> getAllBranches() {
+
+    logger.info("Helpdesk requested branch list");
+
+    return mainService.getAllBranches();
+}
 }

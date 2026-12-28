@@ -84,8 +84,8 @@ const COLUMNS = {
 
   initiatorBranchCode: {
     label: "Initiator Branch Code",
-    cell: (r) => value(r, "initiatorBranchCode", "BRANCH_CODE"),
-  },
+    cell: (r) => value(r, "initiatorBranchCode", "INITIATOR_BRANCH_CODE"),
+},
 
   customerName: {
     label: "Customer Name",
@@ -105,7 +105,7 @@ const COLUMNS = {
   leadStatus: {
     label: "Lead Status",
     cell: (r) => value(r, "leadStatus", "STATUS"),
-  },
+},
 
   status: {
     label: "Status",
@@ -114,9 +114,14 @@ const COLUMNS = {
 
   convertClientAccountNumber: {
     label: "Convert Client Account Number",
-    cell: (r) =>
-      value(r, "convertClientAccountNumber", "CONVERTED_ACCOUNT_NUMBER"),
-  },
+    cell: (r) => value(
+        r,
+        "convertClientAccountNumber",
+        "CONVERTED_ACCOUNT_NUMBER"
+    ),
+},
+
+
 
   accountNumber: {
     label: "Account Number",
@@ -169,21 +174,20 @@ const COLUMNS = {
       ),
   },
 
-  assignZone: {
+ assignZone: {
     label: "Assign Zone",
     cell: (r) => value(r, "assignZone", "ASSIGN_ZONE"),
-  },
+},
 
   assignBranchCode: {
     label: "Assign Branch Code",
-    cell: (r) =>
-      value(r, "assignedBranchCode", "ASSIGN_BRANCH_CODE", "BRANCH_CODE"),
-  },
+    cell: (r) => value(r, "assignBranchCode", "ASSIGN_BRANCH_CODE"),
+},
 
   createdBy: {
     label: "Created By",
     cell: (r) => value(r, "createdBy", "CREATED_BY"),
-  },
+},
 
   currentBanking: {
     label: "Customer Currently Banking With",
@@ -209,10 +213,15 @@ const COLUMNS = {
   },
 
   customerClassification: {
-    label: "Customer Classification",
-    cell: (r) =>
-      value(r, "customerClassification", "CLASSIFICATION"),
-  },
+  label: "Customer Classification",
+  cell: (r) =>
+    value(
+      r,
+      "customerClassification",
+      "CUSTOMER_CLASSIFICATION",
+      "CLASSIFICATION"
+    ),
+},
 
   nextVisitDepartment: {
     label: "Next Visit- Assigned Department",

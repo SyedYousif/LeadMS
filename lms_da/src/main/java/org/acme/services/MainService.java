@@ -19,6 +19,7 @@ import org.acme.database.dashboardQueries.branchUserDashboardQuery;
 import org.acme.database.dashboardQueries.helpDeskDashboardQuery;
 import org.acme.database.viewReportQueries.viewReportQuery;
 import org.acme.dtos.AuthenticatedUserDTO;
+import org.acme.dtos.branchDTO;
 import org.acme.dtos.branchUserDashboardRequestDTO;
 import org.acme.dtos.branchUserDashboardResponseDTO;
 import org.acme.dtos.custInfoSearchRequestDTO;
@@ -1346,7 +1347,7 @@ statement.setInt(index++, request.getBRANCH_ID());
 
                 if (visitTimestamp != null) {
                     response.setVISIT_DATETIME(
-                            visitTimestamp.toLocalDateTime().toLocalDate()
+                            visitTimestamp.toLocalDateTime()
                     );
                 }
 
@@ -1405,6 +1406,35 @@ statement.setInt(index++, request.getBRANCH_ID());
                 response.setREMARKS(
                         rs.getString("REMARKS")
                 );
+
+                response.setCUSTOMER_TYPE(
+        rs.getString("CUSTOMER_TYPE")
+);
+
+response.setKEY_PERSONS_MET(
+        rs.getString("KEY_PERSONS_MET")
+);
+
+response.setVISIT_SUMMARY(
+        rs.getString("VISIT_SUMMARY")
+);
+
+response.setREFERRAL_NAME(
+        rs.getString("REFERRAL_NAME")
+);
+
+response.setREFERRAL_NUMBER(
+        rs.getString("REFERRAL_NUMBER")
+);
+
+Timestamp followUpTimestamp =
+        rs.getTimestamp("NEXT_FOLLOWUP_AT");
+
+if (followUpTimestamp != null) {
+    response.setNEXT_FOLLOWUP_AT(
+            followUpTimestamp.toLocalDateTime()
+    );
+}
 
                 results.add(response);
             }
@@ -1930,6 +1960,7 @@ if (request.getBRANCH_CODE() != null
     boolean hasFilter =
             request.getLEAD_AVENUE_ID() != null
             || request.getSTATUS_ID() != null
+            || request.getIS_SUBMITTED() != null
             || (request.getCUSTOMER_NAME() != null
                     && !request.getCUSTOMER_NAME().trim().isEmpty())
             || (request.getBRANCH_CODE() != null
@@ -2048,6 +2079,30 @@ if (request.getBRANCH_CODE() != null
                 viewReportResponseDTO response =new viewReportResponseDTO();
 
                 response.setLEAD_ID(rs.getLong("LEAD_ID"));
+
+                response.setINITIATOR_BRANCH_CODE(
+        rs.getString("INITIATOR_BRANCH_CODE")
+);
+
+response.setSTATUS(
+        rs.getString("STATUS")
+);
+
+response.setCONVERTED_ACCOUNT_NUMBER(
+        rs.getString("CONVERTED_ACCOUNT_NUMBER")
+);
+
+response.setCREATED_BY(
+        rs.getString("CREATED_BY_NAME")
+);
+
+response.setASSIGN_BRANCH_CODE(
+    rs.getString("ASSIGN_BRANCH_CODE")
+);
+
+response.setASSIGN_ZONE(
+    rs.getString("ASSIGN_ZONE")
+);
 
                 Timestamp createdAt =
                         rs.getTimestamp("CREATED_AT");
@@ -2216,6 +2271,42 @@ public AuthenticatedUserDTO getAuthenticatedUser(String keycloakUserId)
             return user;
         }
     }
+}
+public List<branchDTO> getAllBranches() throws Exception {
+
+    logger.info("Fetching all branches from DB2");
+
+    String query =
+            "SELECT BRANCH_CODE, BRANCH_NAME " +
+            "FROM LMS.BRANCHES " +
+            "ORDER BY BRANCH_CODE";
+
+    List<branchDTO> branches = new ArrayList<>();
+
+    try (Connection connection = datasources.getTieUpConnection();
+         PreparedStatement statement =
+                 connection.prepareStatement(query);
+         ResultSet rs = statement.executeQuery()) {
+
+        while (rs.next()) {
+
+            branchDTO branch = new branchDTO();
+
+            branch.setBRANCH_CODE(
+                    rs.getString("BRANCH_CODE")
+            );
+
+            branch.setBRANCH_NAME(
+                    rs.getString("BRANCH_NAME")
+            );
+
+            branches.add(branch);
+        }
+    }
+
+    logger.infof("Fetched %d branches", branches.size());
+
+    return branches;
 }
 
 }

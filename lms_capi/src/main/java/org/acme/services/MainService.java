@@ -190,4 +190,11 @@ public tools.jackson.databind.JsonNode getAccountByNumber(
         throw e;
     }
 }
+
+public List<branchDTO> getAllBranches() {
+
+    logger.info("Fetching branches from DA");
+
+    return dataaccessApi.fetchAllBranches();
+}
 }

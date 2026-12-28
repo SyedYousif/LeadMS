@@ -66,4 +66,9 @@ AuthenticatedUserDTO fetchAuthenticatedUser(
 public tools.jackson.databind.JsonNode fetchAccountByNumber(
         @PathParam("accountNumber") String accountNumber
 );
+
+@GET
+@Path("/branches")
+@Produces(MediaType.APPLICATION_JSON)
+List<branchDTO> fetchAllBranches();
 }

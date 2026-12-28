@@ -1,10 +1,16 @@
 
 <script setup>
-import { ref, computed } from 'vue'
+import {
+  ref,
+  computed,
+  onMounted,
+  onBeforeUnmount
+} from 'vue'
 import { useRouter } from 'vue-router'
 
 import AppSidebar from '../components/navigation/AppSidebar.vue'
 import AppHeader from '../components/navigation/AppHeader.vue'
+import { sessionService } from '../services/sessionService'
 
 import { authService } from '../services/authService'
 
@@ -23,9 +29,20 @@ function toggleSidebar() {
 }
 
 function logout() {
-  authService.logout()
-  router.push('/')
+    sessionService.stopSessionMonitoring()
+    authService.logout()
+    router.replace('/')
 }
+
+onMounted(() => {
+  sessionService.startSessionMonitoring(() => {
+    router.replace('/')
+  })
+})
+
+onBeforeUnmount(() => {
+  sessionService.stopSessionMonitoring()
+})
 </script>
 
 <template>

@@ -66,17 +66,6 @@ async function handleLogin() {
   try {
     const response = await authService.login(credentials)
 
-    // Store demo user information for frontend testing
-    sessionStorage.setItem(
-      'currentUser',
-      JSON.stringify(response.user)
-    )
-
-    sessionStorage.setItem(
-      'authToken',
-      response.token
-    )
-
     if (response.role === 'branch') {
       router.push('/branch/dashboard')
     } else if (response.role === 'helpdesk') {

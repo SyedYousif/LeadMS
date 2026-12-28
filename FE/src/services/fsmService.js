@@ -5,6 +5,7 @@ const FSM_API = "http://localhost:3001/fsm";
 
 // Prevent simultaneous requests from refreshing the same session.
 let refreshPromise = null;
+let tokenRefreshTimer = null;
 
 // Low-level FSM request. This function never performs automatic refresh.
 async function postFSMEvent(machine, event, payload = {}) {
@@ -19,11 +20,14 @@ async function postFSMEvent(machine, event, payload = {}) {
 
 // Clear expired authentication and return the user to Login.
 function handleSessionExpired() {
-  sessionStorage.removeItem("authToken");
-  sessionStorage.removeItem("refreshToken");
-  sessionStorage.removeItem("currentUser");
 
-  window.location.replace("/");
+    clearTokenRefreshTimer();
+
+    sessionStorage.removeItem("authToken");
+    sessionStorage.removeItem("refreshToken");
+    sessionStorage.removeItem("currentUser");
+
+    window.location.replace("/");
 }
 
 // Refresh access token through FSM.
@@ -50,13 +54,16 @@ export async function refreshAccessToken() {
         sessionStorage.setItem("authToken", response.token);
 
         if (response.refreshToken) {
-          sessionStorage.setItem(
-            "refreshToken",
-            response.refreshToken
-          );
-        }
+    sessionStorage.setItem(
+        "refreshToken",
+        response.refreshToken
+    );
+}
 
-        return response.token;
+// Schedule the next refresh using the new token expiry.
+scheduleTokenRefresh(response.expiresIn);
+
+return response.token;
       })
       .finally(() => {
         refreshPromise = null;
@@ -124,3 +131,52 @@ export async function sendFSMEvent(machine, event, payload = {}) {
     }
   }
 }
+
+  export function clearTokenRefreshTimer() {
+    if (tokenRefreshTimer) {
+        clearTimeout(tokenRefreshTimer);
+        tokenRefreshTimer = null;
+    }
+}
+
+export function scheduleTokenRefresh(expiresIn) {
+
+    clearTokenRefreshTimer();
+
+    if (
+        typeof expiresIn !== "number" ||
+        !Number.isFinite(expiresIn) ||
+        expiresIn <= 0
+    ) {
+        console.warn("Invalid token expiry information.");
+        return;
+    }
+
+    // Refresh 60 seconds before access token expires.
+    const refreshDelay = Math.max(
+        (expiresIn * 1000) - 60000,
+        1000
+    );
+
+    tokenRefreshTimer = setTimeout(async () => {
+
+        try {
+            console.log("Proactively refreshing access token...");
+
+            await refreshAccessToken();
+
+            console.log("Access token refreshed successfully.");
+
+        } catch (error) {
+
+            console.error(
+                "Automatic token refresh failed:",
+                error
+            );
+
+            handleSessionExpired();
+        }
+
+    }, refreshDelay);
+}
+

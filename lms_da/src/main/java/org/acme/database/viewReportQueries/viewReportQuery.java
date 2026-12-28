@@ -13,13 +13,24 @@ public class viewReportQuery{
         
 StringBuilder query = new StringBuilder(
     "SELECT " +
-    "l.LEAD_ID, " +
-    "l.CREATED_AT, " +
-    "avenue.LOV_VALUE AS LEAD_AVENUE, " +
-    "l.CUSTOMER_NAME, " +
-    "assign.LOV_VALUE AS ASSIGN_STATUS, " +
+"l.LEAD_ID, " +
+"l.CREATED_AT, " +
+"creator.NAME AS CREATED_BY_NAME, " +
+"b.BRANCH_CODE AS INITIATOR_BRANCH_CODE, " +
+"b.BRANCH_CODE AS ASSIGN_BRANCH_CODE, " +
+"b.BRANCH_NAME AS ASSIGN_ZONE, " +
+"avenue.LOV_VALUE AS LEAD_AVENUE, " +
+"status.NAME AS STATUS, " +
+"l.CUSTOMER_NAME, " +
+"assign.LOV_VALUE AS ASSIGN_STATUS, " +
     "a.ACCOUNT_TITLE, " +
     "a.ACCOUNT_NUMBER, " +
+    "(SELECT la.CONVERTED_ACCOUNT_NO " +
+" FROM LMS.LEAD_ACTIVITIES la " +
+" WHERE la.LEAD_ID = l.LEAD_ID " +
+" AND la.CONVERTED_ACCOUNT_NO IS NOT NULL " +
+" ORDER BY la.ACTIVITY_DATETIME DESC " +
+" FETCH FIRST 1 ROW ONLY) AS CONVERTED_ACCOUNT_NUMBER, " +
     "cvr.VISIT_DATETIME, " +
     "l.CURRENT_CITY, " +
     "l.EMAIL, " +
@@ -54,6 +65,12 @@ StringBuilder query = new StringBuilder(
 
     "JOIN LMS.LOV_MASTER assign " +
     "ON l.ASSIGN_STATUS_ID = assign.LOV_ID " +
+
+    "LEFT JOIN LMS.LEAD_STATUS status " +
+"ON l.STATUS_ID = status.STATUS_ID " +
+
+"LEFT JOIN LMS.USERS creator " +
+"ON l.CREATED_BY = creator.USER_ID " +
 
     "JOIN LMS.LOV_MASTER business " +
     "ON cvr.BUSINESS_TYPE_ID = business.LOV_ID " +

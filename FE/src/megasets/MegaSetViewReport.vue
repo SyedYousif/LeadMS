@@ -10,14 +10,14 @@
       </p>
     </div>
     
-
-    <ReportSearch
-      v-model="filters"
-      :role="role"
-      :branch-code="branchCode"
-      @search="searchReports"
-      @clear="clearSearch"
-    />
+<ReportSearch
+    v-model="filters"
+    :role="role"
+    :branch-code="branchCode"
+    :branches="branches"
+    @search="searchReports"
+    @clear="clearSearch"
+/>
 
  <ReportResults
   v-if="searchPerformed"
@@ -66,6 +66,11 @@ export default {
     reportRecords: {
   type: Array,
   default: () => []
+},
+
+branches: {
+    type: Array,
+    default: () => []
 }
   },
 
@@ -73,6 +78,8 @@ export default {
     const configObject = reactive(
       props.configObj?.componentProps || {}
     )
+
+    const branches = computed(() => props.branches || [])
 
     const currentUser = authService.getCurrentUser() || {}
 

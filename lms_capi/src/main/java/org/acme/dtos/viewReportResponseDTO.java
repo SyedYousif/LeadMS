@@ -79,7 +79,72 @@ public class viewReportResponseDTO {
 
     private LocalDate VISIT_DATETIME;
 
+    private String INITIATOR_BRANCH_CODE;
+
+private String STATUS;
+
+private String CONVERTED_ACCOUNT_NUMBER;
+
+private String CREATED_BY;
+
+private String ASSIGN_BRANCH_CODE;
+
+private String ASSIGN_ZONE;
+
+
+
     
+    public String getASSIGN_BRANCH_CODE() {
+    return ASSIGN_BRANCH_CODE;
+}
+
+public void setASSIGN_BRANCH_CODE(String aSSIGN_BRANCH_CODE) {
+    ASSIGN_BRANCH_CODE = aSSIGN_BRANCH_CODE;
+}
+
+public String getASSIGN_ZONE() {
+    return ASSIGN_ZONE;
+}
+
+public void setASSIGN_ZONE(String aSSIGN_ZONE) {
+    ASSIGN_ZONE = aSSIGN_ZONE;
+}
+
+
+
+    
+    public String getINITIATOR_BRANCH_CODE() {
+    return INITIATOR_BRANCH_CODE;
+}
+
+public void setINITIATOR_BRANCH_CODE(String iNITIATOR_BRANCH_CODE) {
+    INITIATOR_BRANCH_CODE = iNITIATOR_BRANCH_CODE;
+}
+
+public String getSTATUS() {
+    return STATUS;
+}
+
+public void setSTATUS(String sTATUS) {
+    STATUS = sTATUS;
+}
+
+public String getCONVERTED_ACCOUNT_NUMBER() {
+    return CONVERTED_ACCOUNT_NUMBER;
+}
+
+public void setCONVERTED_ACCOUNT_NUMBER(String cONVERTED_ACCOUNT_NUMBER) {
+    CONVERTED_ACCOUNT_NUMBER = cONVERTED_ACCOUNT_NUMBER;
+}
+
+public String getCREATED_BY() {
+    return CREATED_BY;
+}
+
+public void setCREATED_BY(String cREATED_BY) {
+    CREATED_BY = cREATED_BY;
+}
+
     public String getACCOUNT_NUMBER() {
         return ACCOUNT_NUMBER;
     }

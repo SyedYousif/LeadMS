@@ -177,12 +177,15 @@ function update(field, value) {
     ></textarea>
   </div>
 
-  <div class="field-row">
+  
+<div class="field-row">
   <label>Account Number <span>*</span></label>
 
   <input
     :value="modelValue.accountNumber"
-    placeholder="Enter linked account number"
+    :placeholder="isExistingCustomer
+      ? 'Enter your existing linked account number'
+      : 'Enter new account number'"
     @input="update('accountNumber', $event.target.value)"
   />
 </div>
@@ -192,10 +195,14 @@ function update(field, value) {
 
   <input
     :value="modelValue.accountTitle"
-    placeholder="Account title will appear after verification"
-    readonly
+    :readonly="isExistingCustomer"
+    :placeholder="isExistingCustomer
+      ? 'Fetched from linked account'
+      : 'Enter new account title'"
+    @input="update('accountTitle', $event.target.value)"
   />
 </div>
+
 </template>
 
         <!-- UNDER FOLLOW UP -->

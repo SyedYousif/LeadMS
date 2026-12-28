@@ -1,6 +1,7 @@
 package org.acme.dtos;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import org.acme.util.ResponseParam;
 import org.acme.util.Table;
@@ -77,7 +78,67 @@ public class searchActivityResponseDTO {
 
     private String KEY_BUYER;
 
-    private LocalDate VISIT_DATETIME;
+    public String getKEY_PERSONS_MET() {
+        return KEY_PERSONS_MET;
+    }
+
+    public void setKEY_PERSONS_MET(String kEY_PERSONS_MET) {
+        KEY_PERSONS_MET = kEY_PERSONS_MET;
+    }
+
+    public String getVISIT_SUMMARY() {
+        return VISIT_SUMMARY;
+    }
+
+    public void setVISIT_SUMMARY(String vISIT_SUMMARY) {
+        VISIT_SUMMARY = vISIT_SUMMARY;
+    }
+
+    public String getREFERRAL_NAME() {
+        return REFERRAL_NAME;
+    }
+
+    public void setREFERRAL_NAME(String rEFERRAL_NAME) {
+        REFERRAL_NAME = rEFERRAL_NAME;
+    }
+
+    public String getREFERRAL_NUMBER() {
+        return REFERRAL_NUMBER;
+    }
+
+    public void setREFERRAL_NUMBER(String rEFERRAL_NUMBER) {
+        REFERRAL_NUMBER = rEFERRAL_NUMBER;
+    }
+
+    public String getCUSTOMER_TYPE() {
+        return CUSTOMER_TYPE;
+    }
+
+    public void setCUSTOMER_TYPE(String cUSTOMER_TYPE) {
+        CUSTOMER_TYPE = cUSTOMER_TYPE;
+    }
+
+    public LocalDateTime getNEXT_FOLLOWUP_AT() {
+        return NEXT_FOLLOWUP_AT;
+    }
+
+    public void setNEXT_FOLLOWUP_AT(LocalDateTime nEXT_FOLLOWUP_AT) {
+        NEXT_FOLLOWUP_AT = nEXT_FOLLOWUP_AT;
+    }
+
+    private LocalDateTime VISIT_DATETIME;
+
+    private String KEY_PERSONS_MET;
+
+private String VISIT_SUMMARY;
+
+private String REFERRAL_NAME;
+
+private String REFERRAL_NUMBER;
+
+private String CUSTOMER_TYPE;
+
+private LocalDateTime NEXT_FOLLOWUP_AT;
 
     
     public String getACCOUNT_NUMBER() {
@@ -232,11 +293,11 @@ public class searchActivityResponseDTO {
         KEY_BUYER = kEY_BUYER;
     }
 
-    public LocalDate getVISIT_DATETIME() {
+    public LocalDateTime getVISIT_DATETIME() {
         return VISIT_DATETIME;
     }
 
-    public void setVISIT_DATETIME(LocalDate vISIT_DATETIME) {
+    public void setVISIT_DATETIME(LocalDateTime vISIT_DATETIME) {
         VISIT_DATETIME = vISIT_DATETIME;
     }
 

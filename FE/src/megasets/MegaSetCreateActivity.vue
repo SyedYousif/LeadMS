@@ -208,50 +208,103 @@ function getNextActionId(action) {
         const records = Array.isArray(response.leads)
           ? response.leads
           : []
+allLeads.value = records.map(record => ({
+  ...record,
 
-        allLeads.value = records.map(record => ({
-          ...record,
-          leadId: record.LEAD_ID,
-          customerName: record.CUSTOMER_NAME || '',
+  // Lead information
+  leadId: record.LEAD_ID,
+  customerName: record.CUSTOMER_NAME || '',
 
-          leadSource:
-            Number(record.LEAD_AVENUE_ID) === 3 ||
-            String(record.LEAD_AVENUE || '').toLowerCase() === 'existing customer'
-              ? 'existing'
-              : 'self',
+  leadSource:
+    Number(record.LEAD_AVENUE_ID) === 3 ||
+    String(record.LEAD_AVENUE || '').toLowerCase() === 'existing customer'
+      ? 'existing'
+      : 'self',
 
-          leadAvenue: record.LEAD_AVENUE || '',
-          assignmentStatus: record.ASSIGN_STATUS || '',
-          remarks: record.REMARKS || '',
+  leadAvenue: record.LEAD_AVENUE || '',
+  assignmentStatus: record.ASSIGN_STATUS || '',
+  remarks: record.REMARKS || '',
 
-          branchName: record.BRANCH_NAME || '',
-          branchCode: currentBranchCode,
+  // Account information
+  branchName: record.BRANCH_NAME || '',
+  branchCode: currentBranchCode,
+  branchNameAndCode:
+    `${record.BRANCH_NAME || ''} (${currentBranchCode})`.trim(),
 
-          accountNumber: record.ACCOUNT_NUMBER || '',
-          accountTitle: record.ACCOUNT_TITLE || '',
+  accountNumber: record.ACCOUNT_NUMBER || '',
+  accountTitle: record.ACCOUNT_TITLE || '',
 
-          contactNumber: record.CONTACT_NO || '',
-          email: record.EMAIL || '',
-          currentCity: record.CURRENT_CITY || '',
-          currentAddress: record.CURRENT_ADDRESS || '',
+  // Contact information
+  contactNumber: record.CONTACT_NO || '',
+  email: record.EMAIL || '',
+  currentCity: record.CURRENT_CITY || '',
+  currentAddress: record.CURRENT_ADDRESS || '',
 
-          createdAt: record.CREATED_AT || '',
-          visitDate: record.VISIT_DATETIME || '',
+  // Dates
+  createdAt: record.CREATED_AT || '',
 
-          businessType: record.BUSINESS_TYPE || '',
-          industrySector: record.INDUSTRY_SECTOR || '',
-          customerCategory: record.CUSTOMER_CATEGORY || '',
-          visitPurpose: record.VISIT_PURPOSE || '',
-          personsVisiting: record.PERSONS_VISITING || '',
-          bankingWith: record.BANKING_WITH || '',
-          otherBanksFacilities: record.OTHER_BANKS_FACILITIES || '',
-          customerClassification: record.CUSTOMER_CLASSIFICATION || '',
-          nextVisitDept: record.NEXT_VISIT_DEPT || '',
-          nextVisitOfficials: record.NEXT_VISIT_OFFICIALS || '',
-          premisesAddress: record.PREMISES_ADDRESS || '',
-          keySupplier: record.KEY_SUPPLIER || '',
-          keyBuyer: record.KEY_BUYER || ''
-        }))
+visitDate: record.VISIT_DATETIME
+  ? String(record.VISIT_DATETIME).split('T')[0]
+  : '',
+
+visitTime: record.VISIT_DATETIME
+  ? String(record.VISIT_DATETIME).split('T')[1]?.substring(0, 8) || ''
+  : '',
+
+  // Customer visit information
+  customerType: record.CUSTOMER_TYPE || '',
+  businessType: record.BUSINESS_TYPE || '',
+  industrySector: record.INDUSTRY_SECTOR || '',
+  customerCategory: record.CUSTOMER_CATEGORY || '',
+  visitPurpose: record.VISIT_PURPOSE || '',
+
+  personsVisiting: record.PERSONS_VISITING || '',
+  bankContactPerson: record.PERSONS_VISITING || '',
+
+  bankingWith: record.BANKING_WITH || '',
+  otherBanksFacilities: record.OTHER_BANKS_FACILITIES || '',
+  otherBankFacilities: record.OTHER_BANKS_FACILITIES || '',
+
+  keyPersonsMet: record.KEY_PERSONS_MET || '',
+  customerClassification: record.CUSTOMER_CLASSIFICATION || '',
+
+  nextVisitDept: record.NEXT_VISIT_DEPT || '',
+  nextVisitDepartment: record.NEXT_VISIT_DEPT || '',
+
+  nextVisitOfficials: record.NEXT_VISIT_OFFICIALS || '',
+  nextVisitOfficialNames: record.NEXT_VISIT_OFFICIALS || '',
+
+  premisesAddress: record.PREMISES_ADDRESS || '',
+
+  keySupplier: record.KEY_SUPPLIER || '',
+  keySuppliers: record.KEY_SUPPLIER || '',
+
+  keyBuyer: record.KEY_BUYER || '',
+  keyBuyers: record.KEY_BUYER || '',
+
+  visitSummary: record.VISIT_SUMMARY || '',
+  customerRequirements: record.VISIT_SUMMARY || '',
+
+  // Customer visit information
+customerType: record.CUSTOMER_TYPE || '',
+keyPersonsMet: record.KEY_PERSONS_MET || '',
+visitSummary: record.VISIT_SUMMARY || '',
+
+// Referral information
+referralName: record.REFERRAL_NAME || '',
+referralNumber: record.REFERRAL_NUMBER || '',
+
+// Follow-up information
+nextFollowUpAt: record.NEXT_FOLLOWUP_AT || '',
+
+nextVisitDate: record.NEXT_FOLLOWUP_AT
+  ? String(record.NEXT_FOLLOWUP_AT).split('T')[0]
+  : '',
+
+  // Referral information
+  personalLeadName: record.REFERRAL_NAME || '',
+  personalLeadPhoneNumbers: record.REFERRAL_NUMBER || ''
+}))
 
         if (allLeads.value.length === 0) {
           message.value = 'No matching leads found.'

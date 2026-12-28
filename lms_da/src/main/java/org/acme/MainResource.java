@@ -321,5 +321,15 @@ public Response getAccountByNumber(
     }
 }
 
+@GET
+@Path("/branches")
+@Produces(MediaType.APPLICATION_JSON)
+public List<branchDTO> getAllBranches() throws Exception {
+
+    logger.info("Received request to fetch branches");
+
+    return mainService.getAllBranches();
+}
+
 
 }
