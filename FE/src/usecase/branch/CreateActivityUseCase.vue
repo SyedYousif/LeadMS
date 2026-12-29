@@ -31,18 +31,6 @@ export default {
     };
   },
 
-  async mounted() {
-    try {
-      await sendFSMEvent(
-        "createActivity",
-        "SEARCH_LEADS",
-        {}
-      );
-    } catch (error) {
-      console.error("FSM error:", error);
-    }
-  },
-
   methods: {
     handleDownloadLeadInformation(lead) {
       if (!lead) {

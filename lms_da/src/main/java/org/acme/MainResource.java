@@ -205,11 +205,31 @@ return Response.ok(response).build();
             );
     }
 }
+catch (IllegalArgumentException e) {
+
+    logger.warnf(
+            "Lead Activity validation failed: %s",
+            e.getMessage()
+    );
+
+    tools.jackson.databind.node.ObjectNode errorResponse =
+            objectMapper.createObjectNode();
+
+    errorResponse.put("success", false);
+    errorResponse.put("message", e.getMessage());
+
+    return Response.status(Response.Status.BAD_REQUEST)
+            .entity(errorResponse)
+            .build();
+
+}
 catch (Exception e) {
+
     logger.errorf(
             "Lead Activity request failed. Exception: %s",
             e.getClass().getSimpleName()
     );
+
     throw e;
 }
 }

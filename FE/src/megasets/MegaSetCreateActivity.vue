@@ -525,13 +525,17 @@ CONVERTED_ACCOUNT_TITLE:
     await searchLeads()
 
   } catch (error) {
-    console.error('Create Activity Error:', error)
+  console.error('Create Activity Error:', error);
 
-    message.value =
-      error.message || 'Unable to save activity. Please try again.'
+  message.value =
+    error.response?.data?.message ||
+    error.response?.data?.error ||
+    error.message ||
+    'Unable to save activity. Please try again.';
 
-    isError.value = true
-  }
+  isError.value = true;
+}
+
 }
 
     function downloadLead() {

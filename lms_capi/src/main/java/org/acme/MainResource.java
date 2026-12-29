@@ -14,6 +14,8 @@ import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+
 import java.util.ArrayList;
 import tools.jackson.databind.node.ObjectNode;
 import java.util.List;
@@ -231,13 +233,12 @@ try {
 }
 
 
-  
 @POST
 @Path("/LeadActivity")
 @RolesAllowed("BRANCH_USER")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
-public tools.jackson.databind.JsonNode getActivityInformation(
+public Response getActivityInformation(
         @QueryParam("action") String action,
         tools.jackson.databind.JsonNode requestBody) {
 
@@ -260,97 +261,144 @@ public tools.jackson.databind.JsonNode getActivityInformation(
         );
     }
 
+    String keycloakUserId = jwt.getSubject();
+
+    if (keycloakUserId == null || keycloakUserId.isBlank()) {
+        throw new NotAuthorizedException("Invalid Keycloak identity");
+    }
+
+    AuthenticatedUserDTO user =
+            mainService.getAuthenticatedUser(keycloakUserId);
+
+    if (user == null || user.getUSER_ID() == null) {
+        throw new NotAuthorizedException(
+                "Authenticated user not found in database"
+        );
+    }
+
     if (action.equalsIgnoreCase("create")) {
 
-        String keycloakUserId = jwt.getSubject();
-
-        if (keycloakUserId == null || keycloakUserId.isBlank()) {
-            throw new NotAuthorizedException("Invalid Keycloak identity");
-        }
-
-        AuthenticatedUserDTO user =
-                mainService.getAuthenticatedUser(keycloakUserId);
-
-        if (user == null || user.getUSER_ID() == null) {
-            throw new NotAuthorizedException(
-                    "Authenticated user not found in database"
+        if (user.getBRANCH_ID() == null) {
+            throw new BadRequestException(
+                    "Authenticated user is not assigned to a branch"
             );
         }
 
         ObjectNode trustedRequest =
                 (ObjectNode) requestBody.deepCopy();
 
+        // Set trusted values from the authenticated database user
         trustedRequest.put("CREATED_BY", user.getUSER_ID());
-
-        if (user.getBRANCH_ID() == null) {
-    throw new BadRequestException(
-            "Authenticated user is not assigned to a branch"
-    );
-}
-
-trustedRequest.put("BRANCH_ID", user.getBRANCH_ID());
+        trustedRequest.put("BRANCH_ID", user.getBRANCH_ID());
 
         logger.info("Lead Activity create operation started");
 
-try {
-    tools.jackson.databind.JsonNode response =
-            mainService.getActivityInformation(
-                    "create",
-                    trustedRequest
+        try {
+            tools.jackson.databind.JsonNode response =
+                    mainService.getActivityInformation(
+                            "create",
+                            trustedRequest
+                    );
+
+            logger.info("Lead Activity create operation completed successfully");
+
+            return Response.ok(response).build();
+
+        } catch (WebApplicationException e) {
+
+            Response downstreamResponse = e.getResponse();
+
+            int status = downstreamResponse != null
+                    ? downstreamResponse.getStatus()
+                    : Response.Status.INTERNAL_SERVER_ERROR.getStatusCode();
+
+            String errorBody =
+                    "{\"success\":false,\"message\":\"Lead activity request failed.\"}";
+
+            if (downstreamResponse != null
+                    && downstreamResponse.hasEntity()) {
+                errorBody = downstreamResponse.readEntity(String.class);
+            }
+
+            logger.warnf(
+                    "DA returned HTTP %d during Lead Activity creation: %s",
+                    status,
+                    errorBody
             );
 
-    logger.info("Lead Activity create operation completed successfully");
+            return Response.status(status)
+                    .entity(errorBody)
+                    .type(MediaType.APPLICATION_JSON)
+                    .build();
 
-    return response;
-
-} catch (Exception e) {
-    logger.error("Lead Activity create operation failed", e);
-    throw e;
-}
+        } catch (Exception e) {
+            logger.error("Lead Activity create operation failed", e);
+            throw e;
+        }
     }
 
-    String keycloakUserId = jwt.getSubject();
+    // SEARCH operation
+    if (user.getBRANCH_ID() == null) {
+        throw new ForbiddenException(
+                "No branch is assigned to this user"
+        );
+    }
 
-if (keycloakUserId == null || keycloakUserId.isBlank()) {
-    throw new NotAuthorizedException("Invalid Keycloak identity");
-}
+    ObjectNode trustedSearchRequest =
+            (ObjectNode) requestBody.deepCopy();
 
-AuthenticatedUserDTO user =
-        mainService.getAuthenticatedUser(keycloakUserId);
-
-if (user == null || user.getBRANCH_ID() == null) {
-    throw new ForbiddenException(
-            "No branch is assigned to this user"
+    // Always override any frontend-supplied branch ID
+    trustedSearchRequest.put(
+            "BRANCH_ID",
+            user.getBRANCH_ID()
     );
+
+    logger.info("Lead Activity search operation started");
+
+    try {
+        tools.jackson.databind.JsonNode response =
+                mainService.getActivityInformation(
+                        "search",
+                        trustedSearchRequest
+                );
+
+        logger.info("Lead Activity search operation completed successfully");
+
+        return Response.ok(response).build();
+
+    } catch (WebApplicationException e) {
+
+        Response downstreamResponse = e.getResponse();
+
+        int status = downstreamResponse != null
+                ? downstreamResponse.getStatus()
+                : Response.Status.INTERNAL_SERVER_ERROR.getStatusCode();
+
+        String errorBody =
+                "{\"success\":false,\"message\":\"Lead activity search failed.\"}";
+
+        if (downstreamResponse != null
+                && downstreamResponse.hasEntity()) {
+            errorBody = downstreamResponse.readEntity(String.class);
+        }
+
+        logger.warnf(
+                "DA returned HTTP %d during Lead Activity search: %s",
+                status,
+                errorBody
+        );
+
+        return Response.status(status)
+                .entity(errorBody)
+                .type(MediaType.APPLICATION_JSON)
+                .build();
+
+    } catch (Exception e) {
+        logger.error("Lead Activity search operation failed", e);
+        throw e;
+    }
 }
 
-ObjectNode trustedSearchRequest =
-        (ObjectNode) requestBody.deepCopy();
-
-// Always override any frontend-supplied branch ID
-trustedSearchRequest.put(
-        "BRANCH_ID",
-        user.getBRANCH_ID()
-);
-
-logger.info("Lead Activity search operation started");
-
-try {
-    tools.jackson.databind.JsonNode response =
-            mainService.getActivityInformation(
-                    "search",
-                    trustedSearchRequest
-            );
-
-    logger.info("Lead Activity search operation completed successfully");
-
-    return response;
-
-} catch (Exception e) {
-    logger.error("Lead Activity search operation failed", e);
-    throw e;
-}
-}
 
 @POST
 @Path("/ViewReport")

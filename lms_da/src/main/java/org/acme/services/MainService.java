@@ -1199,19 +1199,11 @@ public List<searchActivityResponseDTO> searchActivityLeads(searchActivityRequest
         );
     }
 
-    boolean hasFilter =
-            request.getLEAD_AVENUE_ID() != null
-            || request.getASSIGN_STATUS_ID() != null
-            || (request.getCUSTOMER_NAME() != null
-                    && !request.getCUSTOMER_NAME().trim().isEmpty())
-            || (request.getBRANCH_CODE() != null
-                    && !request.getBRANCH_CODE().trim().isEmpty());
-
-    if (!hasFilter) {
-        throw new IllegalArgumentException(
-                "At least one search filter is required"
-        );
-    }
+    if (request.getBRANCH_ID() == null) {
+    throw new IllegalArgumentException(
+            "Branch ID is required for activity search"
+    );
+}
 
     // =========================================
     // STEP 2: GET DYNAMIC SQL QUERY

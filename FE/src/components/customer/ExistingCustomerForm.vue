@@ -125,7 +125,7 @@ async function handleAccountLookup() {
         <label>Contact Number <span>*</span></label>
         <input
           :value="modelValue.contactNumber"
-          placeholder="Enter Contact Number"
+          placeholder="Ref:- 03XXXXXXXXX"
           @input="update('contactNumber', $event.target.value)"
         />
       </div>
@@ -134,7 +134,7 @@ async function handleAccountLookup() {
   <label>CNIC</label>
   <input
     :value="modelValue.cnic"
-    placeholder="Enter CNIC"
+    placeholder="Ref:- XXXXXXXXXXXXX"
     maxlength="15"
     @input="update('cnic', $event.target.value)"
   />
