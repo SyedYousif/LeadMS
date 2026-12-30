@@ -25,6 +25,7 @@ const props = defineProps({
 });
 const showPopup = ref(false);
 const popupMessage = ref("");
+const validationErrors = ref({});
 
 function openPopup(message) {
   popupMessage.value = message;
@@ -42,6 +43,10 @@ function update(field, value) {
     ...props.modelValue,
     [field]: value,
   });
+
+  if (value) {
+    validationErrors.value[field] = "";
+  }
 }
 
 // Local date formatter
@@ -51,6 +56,20 @@ function localDate(date) {
   const day = String(date.getDate()).padStart(2, "0");
 
   return `${year}-${month}-${day}`;
+}
+
+function validateField(field) {
+  const filters = props.modelValue;
+
+  if (field === "status" && !filters.status) {
+    validationErrors.value.status = "Please select Status.";
+  } else if (field === "dateFrom" && !filters.dateFrom) {
+    validationErrors.value.dateFrom = "Please select Date From.";
+  } else if (field === "dateTo" && !filters.dateTo) {
+    validationErrors.value.dateTo = "Please select Date To.";
+  } else {
+    validationErrors.value[field] = "";
+  }
 }
 
 const today = computed(() => localDate(new Date()));
@@ -71,68 +90,72 @@ const next30Days = computed(() => {
   return localDate(date);
 });
 
-// Date From: previous 30 days to today
-const minDateFrom = computed(() => previous30Days.value);
-const maxDateFrom = computed(() => today.value);
-
-// Date To: depends on selected status
-const maxDateTo = computed(() => {
-  return props.modelValue.status === "Under Follow Up"
-    ? next30Days.value
-    : today.value;
-});
-
-// Date To cannot be earlier than Date From
-const minDateTo = computed(() => {
-  return props.modelValue.dateFrom || previous30Days.value;
-});
 function handleDateFromChange(value) {
-  update("dateFrom", value);
-
-  if (!value) return;
-
-  if (value > today.value) {
-    window.alert("Future Date is not Allowed");
+  if (!value) {
     update("dateFrom", "");
     return;
   }
-
-  if (value < previous30Days.value) {
-    window.alert("Select only 30 days limit!");
-    update("dateFrom", "");
-    return;
-  }
-
-  // If Date From is after the already selected Date To
-  if (
-    props.modelValue.dateTo &&
-    value > props.modelValue.dateTo
-  ) {
-    window.alert("Date To cannot be earlier than Date From.");
-    update("dateFrom", "");
-  }
-}
-
-function handleDateToChange(value) {
-  update("dateTo", value);
-
-  if (!value) return;
 
   const isFollowUp =
     props.modelValue.status === "Under Follow Up";
 
-  if (value > today.value && !isFollowUp) {
-openPopup("Future Date is not Allowed");
+  // Under Follow Up: future dates allowed only within 30 days
+  if (isFollowUp && value > next30Days.value) {
+    openPopup("Select only 30 days limit!");
+    update("dateFrom", "");
+    return;
+  }
+
+  // Other statuses: future dates are not allowed
+  if (!isFollowUp && value > today.value) {
+    openPopup("Future Date is not Allowed");
+    update("dateFrom", "");
+    return;
+  }
+
+  // Keep the previous 30-day restriction
+  if (value < previous30Days.value) {
+    openPopup("Select only 30 days limit!");
+    update("dateFrom", "");
+    return;
+  }
+
+  if (
+    props.modelValue.dateTo &&
+    value > props.modelValue.dateTo
+  ) {
+    openPopup("Date To cannot be earlier than Date From.");
+    update("dateFrom", "");
+    return;
+  }
+
+  update("dateFrom", value);
+}
+
+function handleDateToChange(value) {
+  if (!value) {
     update("dateTo", "");
     return;
   }
 
+  const isFollowUp =
+    props.modelValue.status === "Under Follow Up";
+
+  // Under Follow Up: future dates allowed only within 30 days
   if (isFollowUp && value > next30Days.value) {
     openPopup("Select only 30 days limit!");
     update("dateTo", "");
     return;
   }
 
+  // Other statuses: future dates are not allowed
+  if (!isFollowUp && value > today.value) {
+    openPopup("Future Date is not Allowed");
+    update("dateTo", "");
+    return;
+  }
+
+  // Keep the previous 30-day restriction
   if (value < previous30Days.value) {
     openPopup("Select only 30 days limit!");
     update("dateTo", "");
@@ -145,57 +168,77 @@ openPopup("Future Date is not Allowed");
   ) {
     openPopup("Date To cannot be earlier than Date From.");
     update("dateTo", "");
+    return;
   }
-}
 
+  update("dateTo", value);
+}
 // Search validation
 function validateAndSearch() {
   const filters = props.modelValue;
+  const isFollowUp = filters.status === "Under Follow Up";
 
-  // Date From cannot be older than previous 30 days
-  if (filters.dateFrom && filters.dateFrom < previous30Days.value) {
-openPopup("Select only 30 days limit!");
+  validationErrors.value = {};
+
+  // Mandatory field validation
+  if (!filters.status) {
+    validationErrors.value.status = "Please select Status.";
+  }
+
+  if (!filters.dateFrom) {
+    validationErrors.value.dateFrom = "Please select Date From.";
+  }
+
+  if (!filters.dateTo) {
+    validationErrors.value.dateTo = "Please select Date To.";
+  }
+
+  // Stop if mandatory fields are missing
+  if (Object.keys(validationErrors.value).length > 0) {
     return;
   }
 
-  // Date From cannot be in future
-  if (filters.dateFrom && filters.dateFrom > today.value) {
-openPopup("Future Date is not Allowed");
-    return;
-  }
-
-  // Future Date To allowed only for Under Follow Up
-  if (
-    filters.dateTo &&
-    filters.dateTo > today.value &&
-    filters.status !== "Under Follow Up"
-  ) {
-    openPopup("Future Date is not Allowed");
-    return;
-  }
-
-  // Under Follow Up maximum next 30 days
-  if (
-    filters.dateTo &&
-    filters.status === "Under Follow Up" &&
-    filters.dateTo > next30Days.value
-  ) {
+  // Date From validation
+  if (filters.dateFrom < previous30Days.value) {
     openPopup("Select only 30 days limit!");
     return;
   }
 
-  // Date To cannot be before Date From
-  if (
-    filters.dateFrom &&
-    filters.dateTo &&
-    filters.dateTo < filters.dateFrom
-  ) {
-    openPopup("Date To cannot be earlier than Date From.");
+  if (isFollowUp && filters.dateFrom > next30Days.value) {
+    openPopup("Select only 30 days limit!");
+    return;
+  }
+
+  if (!isFollowUp && filters.dateFrom > today.value) {
+    openPopup("Future Date is not Allowed");
+    return;
+  }
+
+  // Date To validation
+  if (filters.dateTo < previous30Days.value) {
+    openPopup("Select only 30 days limit!");
+    return;
+  }
+
+  if (isFollowUp && filters.dateTo > next30Days.value) {
+    openPopup("Select only 30 days limit!");
+    return;
+  }
+
+  if (!isFollowUp && filters.dateTo > today.value) {
+    openPopup("Future Date is not Allowed");
+    return;
+  }
+
+  // Date range validation
+  if (filters.dateFrom > filters.dateTo) {
+    openPopup("Date From cannot be greater than Date To.");
     return;
   }
 
   emit("search");
 }
+
 </script>
 
 <template>
@@ -220,13 +263,21 @@ openPopup("Future Date is not Allowed");
         <label><span>*</span>Status</label>
         <select
           :value="modelValue.status"
+          :class="{ 'input-invalid': validationErrors.status }"
           @change="update('status', $event.target.value)"
+          @blur="validateField('status')"
         >
           <option value="">--Select--</option>
           <option>Under Follow Up</option>
           <option>Convert To Client</option>
           <option>Closed</option>
         </select>
+       <small
+    v-if="validationErrors.status"
+    class="validation-error"
+  >
+    {{ validationErrors.status }}
+  </small>
       </div>
 
       <div class="field">
@@ -292,22 +343,38 @@ openPopup("Future Date is not Allowed");
 <div class="field">
   <label><span>*</span>Date From</label>
 
-  <input
-    type="date"
-    :value="modelValue.dateFrom"
-    @change="handleDateFromChange($event.target.value)"
-  />
+ <input
+  type="date"
+  :value="modelValue.dateFrom"
+  :class="{ 'input-invalid': validationErrors.dateFrom }"
+  @change="handleDateFromChange($event.target.value)"
+  @blur="validateField('dateFrom')"
+/>
+ <small
+    v-if="validationErrors.dateFrom"
+    class="validation-error"
+  >
+    {{ validationErrors.dateFrom }}
+  </small>
 </div>
 
 <!-- DATE TO -->
 <div class="field">
   <label><span>*</span>Date To</label>
 
-  <input
-    type="date"
-    :value="modelValue.dateTo"
-    @change="handleDateToChange($event.target.value)"
-  />
+ <input
+  type="date"
+  :value="modelValue.dateTo"
+  :class="{ 'input-invalid': validationErrors.dateTo }"
+  @change="handleDateToChange($event.target.value)"
+  @blur="validateField('dateTo')"
+/>
+ <small
+    v-if="validationErrors.dateTo"
+    class="validation-error"
+  >
+    {{ validationErrors.dateTo }}
+  </small>
 </div>
 
     </div>
@@ -334,6 +401,23 @@ openPopup("Future Date is not Allowed");
 </template>
 
 <style scoped>
+.validation-error {
+  display: block;
+  color: #dc3545 !important;
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.input-invalid {
+  border: 1px solid #dc3545 !important;
+}
+
+.input-invalid:focus {
+  outline: none;
+  border-color: #dc3545 !important;
+  box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.15);
+}
+
 .search-card {
   background: white;
   border: 1px solid #e5e9ef;

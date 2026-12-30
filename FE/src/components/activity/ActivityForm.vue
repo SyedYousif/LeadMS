@@ -1,18 +1,24 @@
 
 <script setup>
-import { computed } from 'vue'
-
+import { computed, reactive, ref } from 'vue'
 const props = defineProps({
   modelValue: {
     type: Object,
     required: true
   },
-   isExistingCustomer: {
+  isExistingCustomer: {
     type: Boolean,
     default: false
+  },
+  accountLookupError: {
+    type: String,
+    default: ''
+  },
+  linkedAccountNumber: {
+    type: String,
+    default: ''
   }
 })
-
 const emit = defineEmits([
   'update:modelValue',
   'save',
@@ -43,6 +49,110 @@ const minimumFollowUpTime = computed(() => {
     ? getLocalTime()
     : '00:00'
 })
+
+const touchedFields = reactive({})
+const submitAttempted = ref(false)
+
+function markTouched(field) {
+  touchedFields[field] = true
+}
+
+const validationErrors = computed(() => {
+  const errors = {}
+  const form = props.modelValue
+
+  // Always mandatory
+  if (!form.activityDate) {
+    errors.activityDate = 'Activity date is mandatory.'
+  }
+
+  if (!form.activityTime) {
+    errors.activityTime = 'Activity time is mandatory.'
+  }
+
+  if (!form.activity?.trim()) {
+    errors.activity = 'Please select an activity.'
+  }
+
+  if (!form.actionResult?.trim()) {
+    errors.actionResult = 'Action result is mandatory.'
+  }
+
+  if (!form.leadStatus?.trim()) {
+    errors.leadStatus = 'Please select a lead status.'
+  }
+
+  // Closed
+  if (form.leadStatus === 'Closed') {
+    if (!form.closeRemarks?.trim()) {
+      errors.closeRemarks = 'Please select close remarks.'
+    }
+
+    if (!form.reasoning?.trim()) {
+      errors.reasoning = 'Reasoning is mandatory.'
+    }
+  }
+
+  // Convert to Client
+  if (form.leadStatus === 'Convert To Client') {
+    if (!form.accountNumber?.trim()) {
+      errors.accountNumber = 'Account number is mandatory.'
+    } else if (props.isExistingCustomer) {
+      if (
+        form.accountNumber.trim() !==
+        props.linkedAccountNumber.trim()
+      ) {
+        errors.accountNumber =
+          'Account number does not match the linked account.'
+      }
+    } else if (props.accountLookupError) {
+      errors.accountNumber = props.accountLookupError
+    } else if (!form.accountTitle?.trim()) {
+      errors.accountNumber =
+        'Please enter a valid account number.'
+    }
+  }
+
+  // Under Follow Up
+  if (form.leadStatus === 'Under Follow Up') {
+    if (!form.nextAction?.trim()) {
+      errors.nextAction = 'Please select the next action.'
+    }
+
+    if (!form.nextFollowUpDate) {
+      errors.nextFollowUpDate =
+        'Next follow-up date is mandatory.'
+    }
+
+    if (!form.nextFollowUpTime) {
+      errors.nextFollowUpTime =
+        'Next follow-up time is mandatory.'
+    }
+
+    if (!form.nextComments?.trim()) {
+      errors.nextComments =
+        'Follow-up comments are mandatory.'
+    }
+  }
+
+  return errors
+})
+
+function getError(field) {
+  return (touchedFields[field] || submitAttempted.value)
+    ? validationErrors.value[field]
+    : ''
+}
+
+function handleSave() {
+  submitAttempted.value = true
+
+  if (Object.keys(validationErrors.value).length > 0) {
+    return
+  }
+
+  emit('save')
+}
 
 function update(field, value) {
   const updated = {
@@ -81,14 +191,25 @@ function update(field, value) {
           <input
             type="date"
             :value="modelValue.activityDate"
+            :class="{ 'input-invalid': getError('activityDate') }"
             @input="update('activityDate', $event.target.value)"
+            @blur="markTouched('activityDate')"
           />
+          <small v-if="getError('activityDate')" class="validation-error">
+  {{ getError('activityDate') }}
+</small>
 
           <input
             type="time"
             :value="modelValue.activityTime"
+            :class="{ 'input-invalid': getError('activityTime') }"
             @input="update('activityTime', $event.target.value)"
+            @blur="markTouched('activityTime')"
           />
+            <small v-if="getError('activityTime')" class="validation-error">
+  {{ getError('activityTime') }}
+</small>
+
         </div>
       </div>
 
@@ -97,13 +218,18 @@ function update(field, value) {
 
         <select
           :value="modelValue.activity"
+          :class="{ 'input-invalid': getError('activity') }"
           @change="update('activity', $event.target.value)"
+          @blur="markTouched('activity')"
         >
           <option value="">Select Activity</option>
             <option>Call</option>
           <option>Email</option>
           <option>Visit</option>
         </select>
+           <small v-if="getError('activity')" class="validation-error">
+  {{ getError('activity') }}
+</small>
       </div>
 
       <div class="field-row">
@@ -112,8 +238,13 @@ function update(field, value) {
         <textarea
           rows="4"
           :value="modelValue.actionResult"
+          :class="{ 'input-invalid': getError('actionResult') }"
           @input="update('actionResult', $event.target.value)"
+          @blur="markTouched('actionResult')"
         ></textarea>
+          <small v-if="getError('actionResult')" class="validation-error">
+  {{ getError('actionResult') }}
+</small>
       </div>
 
       <!-- LEAD STATUS -->
@@ -124,13 +255,18 @@ function update(field, value) {
 
           <select
             :value="modelValue.leadStatus"
+            :class="{'input-invalid': getError('leadStatus')}"
             @change="update('leadStatus', $event.target.value)"
+            @blur="markTouched('leadStatus')"
           >
             <option value="">Select Lead Status</option>
             <option value="Closed">Closed</option>
             <option value="Convert To Client">Convert To Client</option>
             <option value="Under Follow Up">Under Follow Up</option>
           </select>
+                 <small v-if="getError('leadStatus')" class="validation-error">
+  {{ getError('leadStatus') }}
+</small>
         </div>
 
         <!-- CLOSED -->
@@ -141,12 +277,17 @@ function update(field, value) {
 
             <select
               :value="modelValue.closeRemarks"
+              :class="{'input-invalid': getError('closeRemarks')}"
               @change="update('closeRemarks', $event.target.value)"
+              @blur="markTouched('closeRemarks')"
             >
               <option value="">Select</option>
               <option>Existing Customer</option>
               <option>Others</option>
             </select>
+             <small v-if="getError('closeRemarks')" class="validation-error">
+  {{ getError('closeRemarks') }}
+</small>
           </div>
 
           <div class="field-row">
@@ -156,8 +297,13 @@ function update(field, value) {
               rows="4"
               placeholder="Enter reasoning..."
               :value="modelValue.reasoning"
+              :class="{'input-invalid': getError('reasoning')}"
               @input="update('reasoning', $event.target.value)"
+              @blur="markTouched('reasoning')"
             ></textarea>
+             <small v-if="getError('reasoning')" class="validation-error">
+  {{ getError('reasoning') }}
+</small>
           </div>
 
         </template>
@@ -183,25 +329,31 @@ function update(field, value) {
 
   <input
     :value="modelValue.accountNumber"
+    :class="{'input-invalid': getError('accountNumber')}"
     :placeholder="isExistingCustomer
       ? 'Enter your existing linked account number'
       : 'Enter new account number'"
     @input="update('accountNumber', $event.target.value)"
+    @blur="markTouched('accountNumber')"
   />
+    <small v-if="getError('accountNumber')" class="validation-error">
+  {{ getError('accountNumber') }}
+</small>
 </div>
 
+
 <div class="field-row">
-  <label>Account Title <span>*</span></label>
+  <label>Account Title</label>
 
   <input
     :value="modelValue.accountTitle"
-    :readonly="isExistingCustomer"
+    readonly
     :placeholder="isExistingCustomer
       ? 'Fetched from linked account'
-      : 'Enter new account title'"
-    @input="update('accountTitle', $event.target.value)"
+      : 'Account title will be fetched automatically'"
   />
 </div>
+
 
 </template>
 
@@ -213,13 +365,18 @@ function update(field, value) {
 
             <select
               :value="modelValue.nextAction"
+              :class="{'input-invalid': getError('nextAction')}"
               @change="update('nextAction', $event.target.value)"
+              @blur="markTouched('nextAction')"
             >
               <option value="">Select</option>
               <option>Call</option>
               <option>Email</option>
               <option>Visit</option>
             </select>
+              <small v-if="getError('nextAction')" class="validation-error">
+  {{ getError('nextAction') }}
+</small>
           </div>
 
         <div class="field-row">
@@ -230,15 +387,25 @@ function update(field, value) {
       type="date"
       :min="today"
       :value="modelValue.nextFollowUpDate"
+      :class="{'input-invalid': getError('nextFollowUpDate')}"
       @input="update('nextFollowUpDate', $event.target.value)"
+      @blur="markTouched('nextFollowUpDate')"
     />
+     <small v-if="getError('nextFollowUpDate')" class="validation-error">
+  {{ getError('nextFollowUpDate') }}
+</small>
 
     <input
       type="time"
       :min="minimumFollowUpTime"
       :value="modelValue.nextFollowUpTime"
+      :class="{'input-invalid': getError('nextFollowUpTime')}"
       @input="update('nextFollowUpTime', $event.target.value)"
+      @blur="markTouched('nextFollowUpTime')"
     />
+    <small v-if="getError('nextFollowUpTime')" class="validation-error">
+  {{ getError('nextFollowUpTime') }}
+</small>
   </div>
 </div>
 
@@ -258,10 +425,9 @@ function update(field, value) {
       </div>
 
       <div class="form-actions">
-        <button class="save-btn" @click="emit('save')">
-          Save
-        </button>
-
+      <button class="save-btn" @click="handleSave">
+  Save
+</button>
         <button class="cancel-btn" @click="emit('cancel')">
           Cancel
         </button>
@@ -273,6 +439,22 @@ function update(field, value) {
 
 <style scoped>
 .activity-card {
+  .validation-error {
+  display: block;
+  color: #dc3545;
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.input-invalid {
+  border: 1px solid #dc3545 !important;
+}
+
+.input-invalid:focus {
+  outline: none;
+  border-color: #dc3545 !important;
+  box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.1);
+}
   background: white;
   border: 1px solid #e5e9ef;
   border-radius: 8px;

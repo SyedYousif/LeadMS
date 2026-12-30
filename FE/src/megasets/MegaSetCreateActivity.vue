@@ -23,11 +23,17 @@
       @select="selectLead"
     />
 
-    <div v-if="selectedLead" class="activity-workspace">
+   <div
+  v-if="selectedLead"
+  v-auto-scroll
+  class="activity-workspace auto-scroll-target"
+>
       <div class="activity-left">
-        <ActivityForm
+       <ActivityForm
   v-model="activityForm"
   :is-existing-customer="selectedLead.leadSource === 'existing'"
+  :account-lookup-error="accountLookupError"
+  :linked-account-number="String(selectedLead.accountNumber || '')"
   @save="saveActivity"
   @cancel="cancelActivity"
 />
@@ -41,14 +47,25 @@
       </div>
     </div>
 
-    <p v-if="message" class="feedback-message" :class="{ 'error-message': isError }">
-      {{ message }}
-    </p>
+<p
+  v-if="message"
+  class="feedback-message"
+  :class="{ 'error-message': isError }"
+>
+  {{ message }}
+</p>
   </div>
 </template>
 
 <script>
-import { computed, reactive, ref,watch} from 'vue'
+import {
+  computed,
+  reactive,
+  ref,
+  watch,
+  onBeforeUnmount,
+} from 'vue'
+import { sendFSMEvent } from '../services/fsmService.js'
 
 import LeadSearchFilters from '../components/activity/LeadSearchFilters.vue'
 import LeadResultsTable from '../components/activity/LeadResultsTable.vue'
@@ -116,6 +133,7 @@ emits: ["download"],
     const searchPerformed = ref(false)
     const message = ref('')
     const isError = ref(false)
+    const accountLookupError = ref('')
 
     const filters = ref(createEmptyFilters())
     const activityForm = ref(createEmptyActivityForm())
@@ -125,29 +143,128 @@ emits: ["download"],
 
     const currentBranchCode =currentUser.branchCode || currentUser.BRANCH_CODE || ''
 
-    watch(
-  () => activityForm.value.accountNumber,
-  (newValue) => {
-    if (
-      activityForm.value.leadStatus !== 'Convert To Client' ||
-      selectedLead.value?.leadSource !== 'existing'
-    ) {
-      return
+ 
+let accountLookupTimer = null
+let accountLookupSequence = 0
+
+watch(
+  () => [
+    activityForm.value.accountNumber,
+    activityForm.value.leadStatus,
+    selectedLead.value?.leadSource
+  ],
+
+  async ([newNumber, newStatus, leadSource]) => {
+
+    // Cancel any pending lookup.
+    clearTimeout(accountLookupTimer);
+
+    // Invalidate previous requests.
+    const currentSequence = ++accountLookupSequence;
+
+    // Clear previous lookup error whenever the number/status changes.
+    accountLookupError.value = '';
+    activityForm.value.accountTitle = '';
+
+    if (newStatus !== 'Convert To Client' || !selectedLead.value) {
+      return;
     }
 
-    const enteredNumber = String(newValue || '').trim()
-    const linkedNumber = String(
-      selectedLead.value.accountNumber || ''
-    ).trim()
+    const enteredNumber = String(newNumber || '').trim();
 
-    if (enteredNumber && enteredNumber === linkedNumber) {
+    // ETB: validate against the account already linked to the lead.
+    if (leadSource === 'existing') {
+
+      const linkedNumber = String(
+        selectedLead.value.accountNumber || ''
+      ).trim();
+
       activityForm.value.accountTitle =
-        selectedLead.value.accountTitle || ''
-    } else {
-      activityForm.value.accountTitle = ''
+        enteredNumber && enteredNumber === linkedNumber
+          ? selectedLead.value.accountTitle || ''
+          : '';
+
+      if (enteredNumber && enteredNumber !== linkedNumber) {
+        accountLookupError.value =
+          'Account number does not match the linked account.';
+      }
+
+      return;
     }
+
+    // NTB: fetch account title from LMS.ACCOUNTS.
+    message.value = '';
+    isError.value = false;
+
+    if (!enteredNumber) {
+      return;
+    }
+
+    // Debounce lookup while the user is typing.
+    accountLookupTimer = setTimeout(async () => {
+
+      try {
+        const response = await sendFSMEvent(
+          'customerInformation',
+          'LOOKUP_ACCOUNT',
+          {
+            accountNumber: enteredNumber
+          }
+        );
+
+        // Ignore outdated responses.
+        if (
+          currentSequence !== accountLookupSequence ||
+          String(activityForm.value.accountNumber || '').trim() !== enteredNumber
+        ) {
+          return;
+        }
+
+        if (!response?.success || !response?.account) {
+          throw new Error(
+            response?.message || 'Account does not exist.'
+          );
+        }
+
+        activityForm.value.accountTitle =
+          response.account.ACCOUNT_TITLE || '';
+
+        if (!activityForm.value.accountTitle) {
+          throw new Error(
+            'Account title is not available for this account number.'
+          );
+        }
+
+        accountLookupError.value = '';
+        message.value = '';
+        isError.value = false;
+
+      } catch (error) {
+
+        if (currentSequence !== accountLookupSequence) {
+          return;
+        }
+
+        activityForm.value.accountTitle = '';
+
+        accountLookupError.value =
+          error.response?.data?.message ||
+          error.message ||
+          'Incorrect account number. Please enter a valid account number.';
+
+        message.value = accountLookupError.value;
+        isError.value = true;
+      }
+
+    }, 400);
   }
-)
+);
+
+onBeforeUnmount(() => {
+  clearTimeout(accountLookupTimer)
+  accountLookupSequence++
+})
+
 
     function getActivityTypeId(activity) {
   const map = {
@@ -394,10 +511,6 @@ async function saveActivity() {
 
     form.accountTitle = lead.accountTitle
 
-  } else if (!form.accountTitle?.trim()) {
-    message.value = 'Please enter the new account title.'
-    isError.value = true
-    return
   }
 }
 
@@ -424,15 +537,6 @@ async function saveActivity() {
     isError.value = true
     return
   }
-if (
-  form.leadStatus === 'Convert To Client' &&
-  lead.leadSource !== 'existing' &&
-  (!form.accountNumber?.trim() || !form.accountTitle?.trim())
-) {
-  message.value = 'Please enter both account number and account title.'
-  isError.value = true
-  return
-}
 
   if (
   form.leadStatus === 'Closed' &&
@@ -488,12 +592,6 @@ if (
    CONVERTED_ACCOUNT_NO:
   form.leadStatus === 'Convert To Client'
     ? form.accountNumber.trim()
-    : null,
-
-CONVERTED_ACCOUNT_TITLE:
-  form.leadStatus === 'Convert To Client' &&
-  lead.leadSource !== 'existing'
-    ? form.accountTitle.trim()
     : null,
 
     NEXT_ACTION_ID:

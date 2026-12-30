@@ -1590,79 +1590,83 @@ boolean isConversion =
 
 if (isConversion) {
 
-    if (Long.valueOf(1L).equals(leadAvenueId)) {
+    
+if (Long.valueOf(1L).equals(leadAvenueId)) {
 
-        // NTB CONVERSION: A new account is mandatory.
+    // NTB CONVERSION:
+    // Fetch existing account details from LMS.ACCOUNTS.
 
-        convertedAccountNo =
-                request.getCONVERTED_ACCOUNT_NO();
+    convertedAccountNo =
+            request.getCONVERTED_ACCOUNT_NO();
 
-        convertedAccountTitle =
-                request.getCONVERTED_ACCOUNT_TITLE();
+    if (convertedAccountNo == null ||
+            convertedAccountNo.isBlank()) {
 
-        if (convertedAccountNo == null ||
-                convertedAccountNo.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Account number is required for NTB conversion");
-        }
+        throw new IllegalArgumentException(
+                "Account number is required for NTB conversion");
+    }
 
-        if (convertedAccountTitle == null ||
-                convertedAccountTitle.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Account title is required for NTB conversion");
-        }
+    convertedAccountNo = convertedAccountNo.trim();
 
-        convertedAccountNo = convertedAccountNo.trim();
-        convertedAccountTitle = convertedAccountTitle.trim();
+    String accountLookupSql =
+            "SELECT ID, ACCOUNT_NUMBER, ACCOUNT_TITLE " +
+            "FROM LMS.ACCOUNTS " +
+            "WHERE ACCOUNT_NUMBER = ?";
 
-        // Reject an account number that already exists.
-        String checkAccountSql =
-                "SELECT ID FROM LMS.ACCOUNTS WHERE ACCOUNT_NUMBER = ?";
+    // STEP 1: Fetch account ID, number and title.
 
-        try (PreparedStatement ps =
-                     connection.prepareStatement(checkAccountSql)) {
+    try (PreparedStatement ps =
+                 connection.prepareStatement(accountLookupSql)) {
 
-            ps.setString(1, convertedAccountNo);
+        ps.setString(1, convertedAccountNo);
 
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    throw new IllegalArgumentException(
-                            "This account number already exists");
-                }
-            }
-        }
+        try (ResultSet rs = ps.executeQuery()) {
 
-        // Insert the new account using the SAME transaction connection.
-        String insertAccountSql =
-                "INSERT INTO LMS.ACCOUNTS " +
-                "(ACCOUNT_NUMBER, ACCOUNT_TITLE) VALUES (?, ?)";
-
-        try (PreparedStatement ps =
-                     connection.prepareStatement(
-                             insertAccountSql,
-                             new String[]{"ID"})) {
-
-            ps.setString(1, convertedAccountNo);
-            ps.setString(2, convertedAccountTitle);
-
-            if (ps.executeUpdate() != 1) {
-                throw new SQLException(
-                        "Failed to create account");
+            if (!rs.next()) {
+                throw new IllegalArgumentException(
+                        "Account does not exist.");
             }
 
-            try (ResultSet rs = ps.getGeneratedKeys()) {
+            newAccountId = rs.getLong("ID");
+            convertedAccountNo = rs.getString("ACCOUNT_NUMBER");
+            convertedAccountTitle = rs.getString("ACCOUNT_TITLE");
 
-                if (!rs.next()) {
-                    throw new SQLException(
-                            "Could not retrieve generated account ID");
-                }
+            if (convertedAccountTitle == null ||
+                    convertedAccountTitle.isBlank()) {
 
-                newAccountId = rs.getLong(1);
+                throw new IllegalArgumentException(
+                        "Account title is not available for this account number.");
             }
         }
+    }
 
-    } else if (Long.valueOf(3L).equals(leadAvenueId)) {
+    // STEP 2: Check whether account is assigned to another lead.
 
+    String duplicateAccountQuery =
+            "SELECT LEAD_ID " +
+            "FROM LMS.LEADS " +
+            "WHERE ACCOUNT_ID = ? " +
+            "AND LEAD_ID <> ? " +
+            "FETCH FIRST 1 ROW ONLY";
+
+    try (PreparedStatement duplicatePs =
+                 connection.prepareStatement(duplicateAccountQuery)) {
+
+        duplicatePs.setLong(1, newAccountId);
+        duplicatePs.setLong(2, request.getLEAD_ID());
+
+        try (ResultSet duplicateRs = duplicatePs.executeQuery()) {
+
+            if (duplicateRs.next()) {
+                throw new IllegalArgumentException(
+                        "This account number is already assigned to another lead. " +
+                        "Please enter a different account number."
+                );
+            }
+        }
+    }
+
+} else if (Long.valueOf(3L).equals(leadAvenueId)) {
         // ETB CONVERSION: Use the already-linked account.
 // ETB CONVERSION:
     // Validate the account number entered by the user

@@ -21,6 +21,8 @@
 
  <ReportResults
   v-if="searchPerformed"
+  v-auto-scroll
+  class="auto-scroll-target"
   :records="results"
   :role="role"
   @download-excel="handleDownloadExcel"
@@ -238,71 +240,6 @@ function getDateOffset(days) {
 }
 
  function searchReports() {
-  const criteria = filters.value;
-
-  const today = getDateOffset(0);
-  const previous30Days = getDateOffset(-30);
-  const next30Days = getDateOffset(30);
-
-  const selectedStatus = String(criteria.status || "")
-    .trim()
-    .toLowerCase();
-
-  const isFollowUp = selectedStatus === "under follow up";
-
-  const { dateFrom, dateTo } = criteria;
-
-  // 1. Date From cannot be older than previous 30 days
-  if (dateFrom && dateFrom < previous30Days) {
-    alert("Select only 30 days limit!");
-    results.value = [];
-    searchPerformed.value = false;
-    return;
-  }
-
-  // 2. Date From cannot be in the future
-  if (dateFrom && dateFrom > today) {
-    alert("Future Date is not Allowed");
-    results.value = [];
-    searchPerformed.value = false;
-    return;
-  }
-
-  // 3. Date To cannot be older than previous 30 days
-  if (dateTo && dateTo < previous30Days) {
-    alert("Select only 30 days limit!");
-    results.value = [];
-    searchPerformed.value = false;
-    return;
-  }
-
-  // 4. Future Date To is allowed only for Under Follow Up
-  if (dateTo && dateTo > today && !isFollowUp) {
-    alert("Future Date is not Allowed");
-    results.value = [];
-    searchPerformed.value = false;
-    return;
-  }
-
-  // 5. Under Follow Up can search maximum next 30 days
-  if (dateTo && isFollowUp && dateTo > next30Days) {
-    alert("Select only 30 days limit!");
-    results.value = [];
-    searchPerformed.value = false;
-    return;
-  }
-
-  // 6. Validate date range
-  if (dateFrom && dateTo && dateFrom > dateTo) {
-    alert("Date From cannot be greater than Date To");
-    results.value = [];
-    searchPerformed.value = false;
-    return;
-  }
-
-  // All validations passed
-  results.value = [];
-searchPerformed.value = false;
 
 emit("search", { ...filters.value });
 }

@@ -24,7 +24,9 @@ defineEmits(['select'])
       Select your filters and click Search to view leads.
     </div>
 
-    <div v-else-if="leads.length === 0" class="empty-state">
+    <div v-else-if="leads.length === 0" 
+      v-auto-scroll
+class="empty-state auto-scroll-target">
       No leads found matching your search criteria.
     </div>
 

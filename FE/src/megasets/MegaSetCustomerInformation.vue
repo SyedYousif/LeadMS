@@ -7,7 +7,8 @@
       </div>
     </div>
   <!-- LEAD SOURCE AND BRANCH -->
-<fieldset class="top-fieldset">
+   
+  <fieldset ref="customerFormRef" class="top-fieldset">
   <div class="top-grid">
     <div class="field">
       <label for="leadSource">Lead Source</label>
@@ -35,19 +36,28 @@
   </select>
 </div>
   </div>
-</fieldset>
+  </fieldset>
 
-    <!-- CUSTOMER FORM -->
-    <ExistingCustomerForm
+ <ExistingCustomerForm
   v-if="isExistingCustomer"
+  v-auto-scroll
+  class="auto-scroll-target"
   :model-value="form"
   :lookup-account="lookupAccount"
+  :validation-errors="validationErrors"
+  :mark-touched="markTouched"
+  @field-blur="markTouched"
   @update:model-value="updateForm"
 />
 
 <SelfGeneratedForm
   v-else
+  v-auto-scroll
+  class="auto-scroll-target"
   :model-value="form"
+  :validation-errors="validationErrors"
+  :mark-touched="markTouched"
+  @field-blur="markTouched"
   @update:model-value="updateForm"
 />
 
@@ -64,18 +74,24 @@
       </button>
     </div>
 
-    <p v-if="message" class="feedback-message">{{ message }}</p>
-
+<p
+  v-if="message"
+  v-auto-scroll
+  class="auto-scroll-target"
+>
+  {{ message }}
+</p>
     <!-- SHARED SEARCH -->
     <CustomerSearch
-  @search="onSearch"
-  @select-record="onSelectRecord"
-/>
+     v-auto-scroll
+    class="auto-scroll-target"
+    @search="onSearch"
+    @select-record="onSelectRecord"/>
   </div>
 </template>
 
 <script>
-import { computed, reactive, ref } from "vue";
+import { computed, reactive, ref, nextTick } from "vue";
 import ExistingCustomerForm from "../components/customer/ExistingCustomerForm.vue";
 import SelfGeneratedForm from "../components/customer/SelfGeneratedForm.vue";
 import CustomerSearch from "../components/customer/CustomerSearch.vue";
@@ -306,6 +322,9 @@ emits: [
       };
     });
 
+          const customerFormRef = ref(null);
+
+
     const leadSource = ref(config.value.leadSourceDefault);
     const currentUser = JSON.parse(
   sessionStorage.getItem("currentUser") || "null"
@@ -315,12 +334,76 @@ const selectedBranch = ref(currentUser?.branchCode || "");
     const message = ref("");
     const form = reactive(getInitialForm());
 
+  const validationErrors = computed(() => {
+  const errors = {};
+
+  // Customer Name - mandatory
+  if (!form.customerName?.trim()) {
+    if (showRequiredError("customerName")) {
+      errors.customerName = "Customer name is mandatory and cannot be left empty.";
+    }
+  } else if (!/^[\p{L} ]+$/u.test(form.customerName.trim())) {
+    errors.customerName = "Customer name must contain alphabets only.";
+  }
+
+  // Contact Number - mandatory
+  if (!form.contactNumber?.trim()) {
+    if (showRequiredError("contactNumber")) {
+      errors.contactNumber = "Contact number is mandatory and cannot be left empty.";
+    }
+  } else if (!/^\d{11}$/.test(form.contactNumber.trim())) {
+    errors.contactNumber = "Contact number must contain exactly 11 digits.";
+  }
+
+  // Account Number - mandatory for existing customers
+  if (isExistingCustomer.value && !form.accountNumber?.trim()) {
+    if (showRequiredError("accountNumber")) {
+      errors.accountNumber = "Account number is mandatory and cannot be left empty.";
+    }
+  }
+
+  // Optional fields: validate format only when filled
+  if (form.cnic && !/^\d{13}$/.test(String(form.cnic).trim())) {
+    errors.cnic = "CNIC must contain exactly 13 digits.";
+  }
+
+  if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+    errors.email = "Please enter a valid email address.";
+  }
+
+  if (form.referralName && !/^[\p{L} ]+$/u.test(form.referralName.trim())) {
+    errors.referralName = "Referral name must contain alphabets only.";
+  }
+
+  if (form.referralNumber && !/^\d{11}$/.test(form.referralNumber.trim())) {
+    errors.referralNumber = "Referral number must contain exactly 11 digits.";
+  }
+
+  return errors;
+});
+    
+const touchedFields = reactive({});
+const submitAttempted = ref(false);
+
+function markTouched(field) {
+  touchedFields[field] = true;
+}
+
+function showRequiredError(field) {
+  return touchedFields[field] || submitAttempted.value;
+}
+
     const isExistingCustomer = computed(() => leadSource.value === "existing");
 
-    function resetForm() {
-      Object.assign(form, getInitialForm());
-    }
+ function resetForm() {
+  Object.assign(form, getInitialForm());
 
+  Object.keys(touchedFields).forEach(key => {
+    delete touchedFields[key];
+  });
+
+  submitAttempted.value = false;
+}
   function changeLeadSource() {
   resetForm();
   message.value = "";
@@ -408,26 +491,20 @@ visitTime: record.VISIT_DATETIME &&
 }
 
 
-    async function saveCustomer(submit = false) {
+  async function saveCustomer(submit = false) {
   message.value = "";
 
+  // Reveal all mandatory-field errors.
+  submitAttempted.value = true;
+
+  // Stop if any validation error exists.
+  if (Object.keys(validationErrors.value).length > 0) {
+    return;
+  }
+
+  // Branch selection is handled separately.
   if (!selectedBranch.value) {
     message.value = "Please select a branch.";
-    return;
-  }
-
-  if (!form.customerName.trim()) {
-    message.value = "Please enter the customer name.";
-    return;
-  }
-
-  if (isExistingCustomer.value && !form.accountNumber.trim()) {
-    message.value = "Please enter the account number.";
-    return;
-  }
-
-  if (!form.contactNumber.trim()) {
-    message.value = "Please enter the contact number.";
     return;
   }
 
@@ -438,11 +515,25 @@ visitTime: record.VISIT_DATETIME &&
     selectedBranch.value
   );
 
-  // The parent component will call this after the API responds.
-  const onComplete = (result) => {
+const onComplete = (result) => {
   if (result?.success) {
 
-    // Retain generated IDs for subsequent updates
+    const successMessage =
+      result.message ||
+      (submit
+        ? "Lead submitted successfully."
+        : "Lead saved successfully.");
+
+    if (submit) {
+      // Clear the form only after successful Save and Submit.
+      clearForm();
+
+      // Restore the success message after clearing.
+      message.value = successMessage;
+      return;
+    }
+
+    // Retain generated IDs when saving without submitting.
     if (result.leadId != null) {
       form.leadId = result.leadId;
     }
@@ -455,11 +546,7 @@ visitTime: record.VISIT_DATETIME &&
       form.leadAvenueId = result.leadAvenueId;
     }
 
-    message.value =
-      result.message ||
-      (submit
-        ? "Lead submitted successfully."
-        : "Lead saved successfully.");
+    message.value = successMessage;
 
   } else {
     message.value =
@@ -477,19 +564,34 @@ visitTime: record.VISIT_DATETIME &&
       emit("search", criteria, callback);
     }
 
-    function onSelectRecord(record) {
+   async function onSelectRecord(record) {
+  // Populate the form with the selected customer's details.
   selectCustomerRecord(record);
 
+  // Notify the parent component.
   emit("select-record", record);
+
+  // Wait until Vue updates the form and switches
+  // between Existing and Self Generated forms.
+  await nextTick();
+
+  // Scroll back to the populated form.
+  customerFormRef.value?.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
 }
 
     return {
+      customerFormRef,
       config,
       leadSource,
       selectedBranch,
       message,
       form,
+      validationErrors,
       isExistingCustomer,
+      markTouched,
       changeLeadSource,
       clearForm,
       saveCustomer,
@@ -502,6 +604,9 @@ visitTime: record.VISIT_DATETIME &&
 };
 </script>
 <style scoped>
+.top-fieldset {
+  scroll-margin-top: 100px;
+}
 .page-heading {
   margin-bottom: 22px;
 }

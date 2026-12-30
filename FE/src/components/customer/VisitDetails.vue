@@ -4,21 +4,25 @@ const props = defineProps({
   modelValue: {
     type: Object,
     required: true
+  },
+    validationErrors: {
+    type: Object,
+    default: () => ({})
   }
 })
 
-function updateLov(field, event) {
-  const value = event.target.value;
-  update(field, value === "" ? null : Number(value));
-}
-
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue']);
 
 function update(field, value) {
   emit('update:modelValue', {
     ...props.modelValue,
     [field]: value
-  })
+  });
+}
+
+function updateLov(field, event) {
+  const value = event.target.value;
+  update(field, value === "" ? null : Number(value));
 }
 </script>
 
@@ -260,19 +264,28 @@ function update(field, value) {
         <input
           type="text"
           :value="modelValue.referralName"
+          :class="{ 'input-invalid': validationErrors.referralName }"
           placeholder="Enter Referral Name"
           @input="update('referralName', $event.target.value)"
         />
+
+  <small v-if="validationErrors.referralName" class="validation-error">
+    {{ validationErrors.referralName }}
+  </small>
       </div>
 
       <div class="field">
         <label>Referral Number</label>
         <input
-          type="text"
           :value="modelValue.referralNumber"
+          :class="{ 'input-invalid': validationErrors.referralNumber }"
           placeholder="Enter Referral Number"
           @input="update('referralNumber', $event.target.value)"
         />
+
+  <small v-if="validationErrors.referralNumber" class="validation-error">
+    {{ validationErrors.referralNumber }}
+  </small>
       </div>
 
     </div>
@@ -328,6 +341,23 @@ h2 {
 .field textarea:focus {
   outline: none;
   border-color: #477eae;
+}
+
+.validation-error {
+  display: block;
+  color: #dc3545;
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.input-invalid {
+  border: 1px solid #dc3545 !important;
+}
+
+.input-invalid:focus {
+  outline: none;
+  border-color: #dc3545 !important;
+  box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.1);
 }
 
 @media (max-width: 700px) {

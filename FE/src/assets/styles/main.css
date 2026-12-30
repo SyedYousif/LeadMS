@@ -22,3 +22,11 @@ button,
 input {
   font-family: inherit;
 }
+
+html {
+  scroll-behavior: smooth;
+}
+
+.auto-scroll-target {
+  scroll-margin-top: 100px;
+}

@@ -6,7 +6,15 @@ const props = defineProps({
   modelValue: {
     type: Object,
     required: true
-  }
+  },
+    validationErrors: {
+    type: Object,
+    default: () => ({})
+  },
+  markTouched: {
+  type: Function,
+  required: true
+}
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -29,10 +37,15 @@ function update(field, value) {
         <label>Customer Name <span>*</span></label>
         <input
           :value="modelValue.customerName"
+          :class="{ 'input-invalid': validationErrors.customerName }"
           placeholder="Enter Customer Name"
           @input="update('customerName', $event.target.value)"
+  @blur="markTouched('customerName')"
         />
       </div>
+        <small v-if="validationErrors.customerName" class="validation-error">
+    {{ validationErrors.customerName }}
+  </small>
     </div>
 
     <h2>Depositor Contact Details</h2>
@@ -43,19 +56,28 @@ function update(field, value) {
         <label>Contact Number <span>*</span></label>
         <input
           :value="modelValue.contactNumber"
+          :class="{ 'input-invalid': validationErrors.contactNumber }"
           placeholder="Ref:- 03XXXXXXXXX"
           @input="update('contactNumber', $event.target.value)"
+          @blur="markTouched('contactNumber')"
         />
+         <small v-if="validationErrors.contactNumber" class="validation-error">
+    {{ validationErrors.contactNumber }}
+  </small>
       </div>
 
       <div class="field">
   <label>CNIC</label>
   <input
     :value="modelValue.cnic"
+    :class="{ 'input-invalid': validationErrors.cnic }"
     placeholder="Ref:- XXXXXXXXXXXXX"
     maxlength="15"
     @input="update('cnic', $event.target.value)"
   />
+    <small v-if="validationErrors.cnic" class="validation-error">
+    {{ validationErrors.cnic }}
+  </small>
 </div>
 
       <div class="field">
@@ -63,9 +85,13 @@ function update(field, value) {
         <input
           type="email"
           :value="modelValue.email"
+          :class="{ 'input-invalid': validationErrors.email }"
           placeholder="Enter Email"
           @input="update('email', $event.target.value)"
         />
+         <small v-if="validationErrors.email" class="validation-error">
+    {{ validationErrors.email }}
+  </small>
       </div>
 
       <div class="field">
@@ -97,11 +123,11 @@ function update(field, value) {
       </div>
 
     </div>
-
-    <VisitDetails
-      :model-value="modelValue"
-      @update:model-value="emit('update:modelValue', $event)"
-    />
+<VisitDetails
+  :model-value="modelValue"
+  :validation-errors="validationErrors"
+  @update:model-value="emit('update:modelValue', $event)"
+/>
 
     <div class="remarks-section">
   <h2>Lead Remarks</h2>
@@ -219,5 +245,21 @@ h2:not(:first-child) {
   font-family: inherit;
   font-size: 13px;
   resize: vertical;
+}
+.validation-error {
+  display: block;
+  color: #dc3545;
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.input-invalid {
+  border: 1px solid #dc3545 !important;
+}
+
+.input-invalid:focus {
+  outline: none;
+  border-color: #dc3545 !important;
+  box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.1);
 }
 </style>

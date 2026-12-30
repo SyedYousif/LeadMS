@@ -10,7 +10,15 @@ const props = defineProps({
   lookupAccount: {
     type: Function,
     required: true
-  }
+  },
+    validationErrors: {
+    type: Object,
+    default: () => ({})
+  },
+  markTouched: {
+  type: Function,
+  required: true
+}
 });
 
 const emit = defineEmits(["update:modelValue"]);
@@ -84,9 +92,10 @@ async function handleAccountLookup() {
 
   <input
     :value="modelValue.accountNumber"
+    :class="{ 'input-invalid': validationErrors.accountNumber || lookupError }"
     placeholder="Enter Account Number"
     @input="handleAccountNumberInput($event.target.value)"
-    @blur="handleAccountLookup"
+  @blur="markTouched('accountNumber'); handleAccountLookup()"
   />
 
   <small v-if="lookupLoading">
@@ -95,6 +104,12 @@ async function handleAccountLookup() {
 
   <small v-if="lookupError" class="lookup-error">
     {{ lookupError }}
+  </small>
+   <small
+    v-if="validationErrors.accountNumber"
+    class="validation-error"
+  >
+    {{ validationErrors.accountNumber }}
   </small>
 </div>
 
@@ -108,15 +123,22 @@ async function handleAccountLookup() {
   />
 </div>
 
-      <div class="field full">
-        <label>Customer Name <span>*</span></label>
-        <input
-          :value="modelValue.customerName"
-          placeholder="Enter Customer Name"
-          @input="update('customerName', $event.target.value)"
-        />
-      </div>
-    </div>
+     <div class="field full">
+  <label>Customer Name <span>*</span></label>
+
+ <input
+  :value="modelValue.customerName"
+  :class="{ 'input-invalid': validationErrors.customerName }"
+  placeholder="Enter Customer Name"
+  @input="update('customerName', $event.target.value)"
+  @blur="markTouched('customerName')"
+/>
+
+<small v-if="validationErrors.customerName" class="validation-error">
+  {{ validationErrors.customerName }}
+</small>
+</div>
+</div>
 
     <h2>Depositor Contact Details</h2>
 
@@ -125,29 +147,42 @@ async function handleAccountLookup() {
         <label>Contact Number <span>*</span></label>
         <input
           :value="modelValue.contactNumber"
+          :class="{ 'input-invalid': validationErrors.contactNumber }"
           placeholder="Ref:- 03XXXXXXXXX"
           @input="update('contactNumber', $event.target.value)"
+          @blur="markTouched('contactNumber')"
         />
+         <small v-if="validationErrors.contactNumber" class="validation-error">
+    {{ validationErrors.contactNumber }}
+  </small>
       </div>
 
       <div class="field">
   <label>CNIC</label>
   <input
     :value="modelValue.cnic"
+    :class="{ 'input-invalid': validationErrors.cnic }"
     placeholder="Ref:- XXXXXXXXXXXXX"
     maxlength="15"
     @input="update('cnic', $event.target.value)"
   />
+    <small v-if="validationErrors.cnic" class="validation-error">
+    {{ validationErrors.cnic }}
+  </small>
 </div>
 
       <div class="field">
         <label>Email</label>
         <input
           type="email"
+          :class="{ 'input-invalid': validationErrors.email }"
           :value="modelValue.email"
           placeholder="Enter Email"
           @input="update('email', $event.target.value)"
         />
+         <small v-if="validationErrors.email" class="validation-error">
+    {{ validationErrors.email }}
+  </small>
       </div>
 
       <div class="field">
@@ -179,10 +214,11 @@ async function handleAccountLookup() {
       </div>
     </div>
 
-    <VisitDetails
-      :model-value="modelValue"
-      @update:model-value="emit('update:modelValue', $event)"
-    />
+ <VisitDetails
+  :model-value="modelValue"
+  :validation-errors="validationErrors"
+  @update:model-value="emit('update:modelValue', $event)"
+/>
 
     <div class="remarks-section">
   <h2>Lead Remarks</h2>
@@ -279,6 +315,23 @@ h2:not(:first-child) {
 
 .full {
   grid-column: 1 / -1;
+}
+
+.validation-error {
+  display: block;
+  color: #dc3545;
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.input-invalid {
+  border: 1px solid #dc3545 !important;
+}
+
+.input-invalid:focus {
+  outline: none;
+  border-color: #dc3545 !important;
+  box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.1);
 }
 
 @media (max-width: 700px) {

@@ -171,6 +171,8 @@ function clearSearch() {
 
     <ReportResults
       v-if="searchPerformed"
+       v-auto-scroll
+       class="auto-scroll-target"
       :records="results"
       :role="role"
     />

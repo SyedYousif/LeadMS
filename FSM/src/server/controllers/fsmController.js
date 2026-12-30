@@ -542,68 +542,6 @@ if (
 // CUSTOMER INFORMATION VALIDATIONS
 // ==========================================
 
-// 1. Customer Name - Alphabets and spaces only
-if (
-    record.CUSTOMER_NAME &&
-    !/^[\p{L} ]+$/u.test(record.CUSTOMER_NAME.trim())
-) {
-    return res.status(400).json({
-        success: false,
-        message: "Customer name must contain alphabets only."
-    });
-}
-
-if (
-    record.CONTACT_NO &&
-    !/^\d{11}$/.test(String(record.CONTACT_NO))
-)
- {
-    return res.status(400).json({
-        success: false,
-        message: "Enter a vaild Contact number."
-    });
-}
-
-if (
-    record.CNIC &&
-    !/^\d{13}$/.test(String(record.CNIC))
-) {
-    return res.status(400).json({
-        success: false,
-        message: "Enter a vaild CNIC Number."
-    });
-}
-
-if (
-    record.EMAIL &&
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(record.EMAIL.trim())
-) {
-    return res.status(400).json({
-        success: false,
-        message: "Please enter a valid email address."
-    });
-}
-
-if (
-    record.REFERRAL_NAME &&
-    !/^[\p{L} ]+$/u.test(record.REFERRAL_NAME.trim())
-) {
-    return res.status(400).json({
-        success: false,
-        message: "Referral name must contain alphabets only."
-    });
-}
-if (
-    record.REFERRAL_NUMBER &&
-    !/^\d{11}$/.test(String(record.REFERRAL_NUMBER))
-)
- {
-    return res.status(400).json({
-        success: false,
-        message: "Enter a vaild Referral number."
-    });
-}
-
     // Determine whether this is a draft or submitted lead.
     const isSubmitted = event === "SUBMIT_LEAD" ? 1 : 0;
 
@@ -625,7 +563,7 @@ if (
 
         const customerData = await parseResponse(customerResponse);
 
-        if (!customerResponse.leadId) {
+        if (!customerResponse.ok) {
             return res.status(customerResponse.status).json({
                 success: false,
                 message:

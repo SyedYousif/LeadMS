@@ -90,7 +90,7 @@ function clearSearch() {
           v-model="criteria.cnic"
           placeholder="Enter CNIC"
         />
-        <small>Example: 12345-6789000-0</small>
+        <small>Example: 1234567890000</small>
       </div>
 
     </div>
@@ -109,7 +109,10 @@ function clearSearch() {
 
   <h3>Search Results</h3>
 
-  <p v-if="results.length === 0" class="no-results">
+  <p 
+  v-if="results.length === 0" 
+   v-auto-scroll
+  class="no-results auto-scroll-target">
     No matching customer records found.
     Please try different search criteria.
   </p>
