@@ -10,9 +10,14 @@
       :lookup-account="lookupAccountHandler"
     />
 
-    <p v-if="errorMessage" class="error-message">
-      {{ errorMessage }}
-    </p>
+   <div
+  v-if="errorMessage"
+  class="global-feedback error"
+  role="alert"
+  aria-live="assertive"
+>
+  <strong>{{ errorMessage }}</strong>
+</div>
   </div>
 </template>
 
@@ -81,7 +86,7 @@ export default {
     // ==========================================
     // ACCOUNT LOOKUP
     // ==========================================
-    async lookupAccountHandler(accountNumber) {
+    async lookupAccountHandler(accountNumber, leadId = null) {
 
       this.errorMessage = "";
 
@@ -95,13 +100,14 @@ export default {
         }
 
         const response = await sendFSMEvent(
-          "customerInformation",
-          "LOOKUP_ACCOUNT",
-          {
-            accessToken,
-            accountNumber
-          }
-        );
+  "customerInformation",
+  "LOOKUP_ACCOUNT",
+  {
+    accessToken,
+    accountNumber,
+    leadId
+  }
+);
 
         if (!response?.success || !response.account) {
           throw new Error(
@@ -113,17 +119,18 @@ export default {
 
       } catch (error) {
 
-        console.error("Account Lookup Error:", error);
+    console.error("Account Lookup Error:", error);
 
-        const message =
-          error.response?.data?.message ||
-          error.message ||
-          "Unable to retrieve account details.";
+    const message =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        error.message ||
+        "Unable to retrieve account details.";
 
-        this.errorMessage = message;
+    this.errorMessage = message;
 
-        throw new Error(message);
-      }
+    throw new Error(message);
+}
     },
 
     // ==========================================
@@ -242,11 +249,10 @@ export default {
         }
 
         const statusMap = {
-          "Closed": 1,
-          "Convert to Client": 2,
-          "Under Follow up": 3,
-          "Under Follow Up": 3
-        };
+  "Unassigned": 3,
+  "Under Follow Up": 21,
+  "Under Follow up": 21
+};
 
         const response = await sendFSMEvent(
           "customerInformation",
@@ -261,8 +267,8 @@ export default {
               contactNumber: criteria.contactNumber || null,
 
               statusId: criteria.status
-                ? statusMap[criteria.status] ?? null
-                : null
+  ? Number(criteria.status)
+  : null
             }
           }
         );
@@ -280,16 +286,17 @@ export default {
         );
 
         callback(
-          Array.isArray(response.results)
-            ? response.results
-            : []
-        );
+  Array.isArray(response.results)
+    ? response.results
+    : [],
+  { failed: false }
+);
 
       } catch (error) {
 
         console.error("Customer Search Error:", error);
 
-        callback([]);
+        callback([], { failed: true });
 
         const message =
           error.response?.data?.message ||
@@ -319,5 +326,19 @@ export default {
   color: #c0392b;
   font-size: 13px;
   margin-top: 12px;
+}
+.global-feedback {
+  padding: 14px 18px;
+  margin: 12px 0;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.global-feedback.error {
+  color: #b42318;
+  background: #fff0ef;
+  border: 1px solid #f2b8b5;
 }
 </style>

@@ -28,27 +28,9 @@ function updateLov(field, event) {
 
 <template>
   <section class="visit-section">
-    <h2>Visit Information</h2>
 
     <div class="form-grid">
 
-      <div class="field">
-        <label>Date of Visit</label>
-        <input
-          type="date"
-          :value="modelValue.visitDate"
-          @input="update('visitDate', $event.target.value)"
-        />
-      </div>
-
-      <div class="field">
-        <label>Time of Visit</label>
-        <input
-          type="time"
-          :value="modelValue.visitTime"
-          @input="update('visitTime', $event.target.value)"
-        />
-      </div>
 
       <div class="field">
         <label>Customer Type</label>
@@ -340,7 +322,7 @@ h2 {
 .field select:focus,
 .field textarea:focus {
   outline: none;
-  border-color: #477eae;
+  border-color: #2E8B57;
 }
 
 .validation-error {

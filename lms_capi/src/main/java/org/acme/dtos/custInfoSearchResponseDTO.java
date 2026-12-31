@@ -72,8 +72,6 @@ public class custInfoSearchResponseDTO {
 
     private String STATUS;
 
-    private String ASSIGN_STATUS;
-
     private String CNIC;
     
     private String ACCOUNT_TITLE;
@@ -332,13 +330,6 @@ public class custInfoSearchResponseDTO {
         STATUS = sTATUS;
     }
 
-    public String getASSIGN_STATUS() {
-        return ASSIGN_STATUS;
-    }
-
-    public void setASSIGN_STATUS(String aSSIGN_STATUS) {
-        ASSIGN_STATUS = aSSIGN_STATUS;
-    }
 
     public String getCNIC() {
         return CNIC;

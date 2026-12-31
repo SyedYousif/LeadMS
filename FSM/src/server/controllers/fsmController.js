@@ -674,11 +674,18 @@ if (
     };
 
     // Convert frontend status labels into DB2 status IDs.
-    const statusMap = {
+   const statusMap = {
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "21": 21,
+
     "closed": 1,
     "convert to client": 2,
-    "under follow up": 3
+    "unassigned": 3,
+    "under follow up": 21
 };
+
 
     const leadAvenueId = filters.leadType
         ? leadAvenueMap[String(filters.leadType).trim().toLowerCase()] ?? null
@@ -788,6 +795,7 @@ if (
 ) {
     const accessToken = payload.accessToken;
     const accountNumber = payload.accountNumber;
+    const leadId = payload.leadId ?? null;
 
     if (!accessToken) {
         return res.status(401).json({
@@ -804,27 +812,37 @@ if (
     }
 
     try {
-        const accountResponse = await fetch(
-            `${CAPI_BASE_URL}/core-api/Account/${encodeURIComponent(accountNumber.trim())}`,
-            {
-                method: "GET",
-                headers: {
-                    "Authorization": `Bearer ${accessToken}`
-                }
-            }
-        );
+        const lookupUrl =
+  `${CAPI_BASE_URL}/core-api/Account/` +
+  `${encodeURIComponent(accountNumber.trim())}` +
+  (leadId ? `?leadId=${encodeURIComponent(leadId)}` : "");
+
+const accountResponse = await fetch(lookupUrl, {
+  method: "GET",
+  headers: {
+    Authorization: `Bearer ${accessToken}`
+  }
+});
 
         const accountData = await parseResponse(accountResponse);
 
-        if (!accountResponse.ok) {
-            return res.status(accountResponse.status).json({
-                success: false,
-                message:
-                    accountData.message ||
-                    accountData.error ||
-                    "Unable to find account."
-            });
-        }
+       if (!accountResponse.ok) {
+
+    const errorMessage =
+        accountData.message ||
+        accountData.error ||
+        accountData.details ||
+        (accountResponse.status === 404
+            ? "Account number does not exist."
+            : accountResponse.status === 400
+                ? "Invalid account number."
+                : "Unable to retrieve account details.");
+
+    return res.status(accountResponse.status).json({
+        success: false,
+        message: errorMessage
+    });
+}
 
         return res.json({
             success: true,
@@ -864,11 +882,7 @@ if (
         "existing customer": 3
     };
 
-    // Convert frontend assignment status into DB2 LOV IDs.
-    const assignmentStatusMap = {
-        "assign": 70,
-        "unassign": 71
-    };
+
 
     const leadAvenueId = filters.leadSource
         ? leadAvenueMap[
@@ -876,11 +890,6 @@ if (
         ] ?? null
         : null;
 
-    const assignStatusId = filters.status
-        ? assignmentStatusMap[
-            String(filters.status).trim().toLowerCase()
-        ] ?? null
-        : null;
 
     if (filters.leadSource && leadAvenueId === null) {
         return res.status(400).json({
@@ -889,16 +898,9 @@ if (
         });
     }
 
-    if (filters.status && assignStatusId === null) {
-        return res.status(400).json({
-            success: false,
-            message: "Invalid assignment status selected."
-        });
-    }
 
     const searchRequest = {
         LEAD_AVENUE_ID: leadAvenueId,
-        ASSIGN_STATUS_ID: assignStatusId,
         CUSTOMER_NAME: filters.customerName?.trim() || null
     };
 

@@ -50,13 +50,13 @@ class="empty-state auto-scroll-target">
 
             <td>{{ lead.leadAvenue || (lead.leadSource === 'existing'
               ? 'Existing Customer'
-              : 'Self Generated') }}</td>
+              : 'New To Bank') }}</td>
 
             <td>{{ lead.customerName || '-' }}</td>
             <td>{{ lead.branchName || '-' }}</td>
             <td>
               <span class="status">
-                {{ lead.assignmentStatus || '-' }}
+                {{ lead.status || '-' }}
               </span>
             </td>
             <td>{{ lead.remarks || '-' }}</td>
@@ -147,14 +147,14 @@ td {
 .status {
   display: inline-block;
   background: #edf2f8;
-  color: #294b70;
+  color: #006B3F;
   padding: 5px 9px;
   border-radius: 4px;
   font-size: 11px;
 }
 
 .select-btn {
-  background: #294b70;
+  background: #006B3F;
   color: white;
   border: none;
   border-radius: 4px;

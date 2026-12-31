@@ -135,7 +135,7 @@ export default {
 }
 .role-label {
   background: #e5edf5;
-  color: #315f88;
+  color: #00843D;
   border-radius: 20px;
   padding: 8px 14px;
   font-size: 11px;
@@ -182,7 +182,7 @@ export default {
 }
 .date-search button {
   padding: 9px 20px;
-  background: #294966;
+  background: #00843D;
   color: white;
   border: none;
   border-radius: 5px;

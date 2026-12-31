@@ -265,7 +265,7 @@ async function handleLogin() {
 .login-page {
   min-height: 100vh;
   display: flex;
-  background: #182638;
+  background: #123B2A;
   font-family: 'Inter', sans-serif;
 }
 
@@ -279,12 +279,12 @@ async function handleLogin() {
 
   background:
     linear-gradient(
-      90deg,
-      rgba(8, 19, 34, 0.55),
-      rgba(8, 19, 34, 0.08)
+      120deg,
+      rgba(0, 80, 45, 0.88),
+      rgba(8, 48, 32, 0.90)
     ),
-    url('/images/login-bg.jpg') center / cover no-repeat,
-    linear-gradient(135deg, #526477, #172b40);
+    url('/images/login-bg.jpg') center / cover no-repeat;
+
 }
 
 .hero-overlay {
@@ -293,7 +293,7 @@ async function handleLogin() {
 
   background: linear-gradient(
     0deg,
-    rgba(5, 16, 30, 0.85),
+    rgba(5, 45, 28, 0.75),
     transparent 65%
   );
 }
@@ -361,7 +361,7 @@ async function handleLogin() {
   justify-content: center;
 
   padding: 40px 35px;
-  background: #182638;
+  background: #123B2A;
   color: white;
 }
 
@@ -380,7 +380,7 @@ async function handleLogin() {
 
 .ds-logo {
   background: white;
-  color: #182638;
+  color: #123B2A;
   font-size: 23px;
   font-weight: 800;
   padding: 10px;
@@ -419,7 +419,7 @@ async function handleLogin() {
 .role-button {
   flex: 1;
   padding: 13px 8px;
-  border: 1px solid #43556a;
+  border: 1px solid #35664F;
   border-radius: 5px;
   background: transparent;
   color: #c5d0dc;
@@ -429,9 +429,9 @@ async function handleLogin() {
 }
 
 .role-button.active {
-  background: #294b70;
+  background: #006B3F;
   color: white;
-  border-color: #4e8bc4;
+  border-color: #2E8B57;
 }
 
 /* INPUT FIELDS */
@@ -448,44 +448,109 @@ async function handleLogin() {
   margin-bottom: 9px;
 }
 
+/* Input container */
 .input-wrapper {
+  position: relative;
+  width: 100%;
   display: flex;
   align-items: center;
-  height: 49px;
-  border: 1px solid #43556a;
-  border-radius: 5px;
-  background: #202f42;
-  padding: 0 13px;
 }
 
-.input-wrapper:focus-within {
-  border-color: #65a5e2;
-}
-
+/* Input icons */
 .input-icon {
-  color: #9db2c9;
-  margin-right: 11px;
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  color: #A8C5B3;
+  font-size: 16px;
+  line-height: 1;
+  pointer-events: none;
 }
 
+/* All input fields */
 .input-wrapper input {
+  display: block;
   width: 100%;
-  border: none;
+  height: 52px;
+  box-sizing: border-box;
+
+  background: #194632;
+  color: #ffffff;
+
+  border: 1px solid #356B50;
+  border-radius: 6px;
+
+  padding: 14px 15px 14px 44px;
+
   outline: none;
-  background: transparent;
-  color: white;
-  font-size: 12px;
+  font-size: 14px;
+  transition: all 0.2s ease;
 }
 
 .input-wrapper input::placeholder {
-  color: #8999aa;
+  color: #A8C5B3;
 }
 
+/* Focus state */
+.input-wrapper input:focus {
+  background: #1D5139;
+  border-color: #55A879;
+  box-shadow: 0 0 0 3px rgba(85, 168, 121, 0.15);
+}
+
+/* Password field: leave room for Show/Hide */
+.input-wrapper input[type="password"],
+.input-wrapper input[type="text"]#password {
+  padding-right: 75px;
+}
+
+/* Password visibility button */
 .password-toggle {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+
+  z-index: 3;
+
   border: none;
   background: transparent;
-  color: #8db8e2;
-  font-size: 11px;
+  color: #A8D5BB;
+
+  font-size: 12px;
+  font-weight: 500;
+
   cursor: pointer;
+  padding: 5px;
+  line-height: 1;
+}
+
+.password-toggle:hover {
+  color: #ffffff;
+}
+
+/* Text selection */
+.input-wrapper input::selection {
+  background: #087443;
+  color: #ffffff;
+}
+
+.input-wrapper input::-moz-selection {
+  background: #087443;
+  color: #ffffff;
+}
+
+/* Chrome autofill */
+.input-wrapper input:-webkit-autofill,
+.input-wrapper input:-webkit-autofill:hover,
+.input-wrapper input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #ffffff;
+  caret-color: #ffffff;
+  -webkit-box-shadow: 0 0 0 1000px #194632 inset;
+  border: 1px solid #356B50;
+  transition: background-color 9999s ease-in-out 0s;
 }
 
 /* LOGIN BUTTON */
@@ -504,7 +569,8 @@ async function handleLogin() {
 }
 
 .login-button:hover {
-  background: #dceafa;
+  background: #E8F5EE;
+  color: #006B3F;
 }
 
 .login-button:disabled {

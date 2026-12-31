@@ -2,6 +2,8 @@ package org.acme;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.*;
@@ -307,37 +309,54 @@ try {
 @Path("/account/{accountNumber}")
 @Produces(MediaType.APPLICATION_JSON)
 public Response getAccountByNumber(
-        @PathParam("accountNumber") String accountNumber) throws Exception {
+        @PathParam("accountNumber") String accountNumber,
+        @QueryParam("leadId") Long leadId) {
 
     logger.info("Received Account Lookup request");
 
-    if (accountNumber == null || accountNumber.isBlank()) {
-        throw new BadRequestException("Account number is required");
-    }
-
     try {
-        var account = mainService.getAccountByNumber(accountNumber);
-
-        if (account == null) {
-            throw new NotFoundException(
-                    "Account not found in LMS.ACCOUNTS"
-            );
+        if (accountNumber == null || accountNumber.isBlank()) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity(Map.of(
+                            "success", false,
+                            "message", "Account number is required."
+                    ))
+                    .build();
         }
 
-        logger.info("Account Lookup completed successfully");
+        var account = mainService.getAccountByNumber(
+                accountNumber.trim(), leadId);
+
+        if (account == null) {
+            return Response.status(Response.Status.NOT_FOUND)
+                    .entity(Map.of(
+                            "success", false,
+                            "message", "Account number does not exist."
+                    ))
+                    .build();
+        }
 
         return Response.ok(account).build();
 
-    } catch (NotFoundException | BadRequestException e) {
-        throw e;
+    } catch (IllegalArgumentException e) {
+
+        return Response.status(Response.Status.BAD_REQUEST)
+                .entity(Map.of(
+                        "success", false,
+                        "message", e.getMessage()
+                ))
+                .build();
 
     } catch (Exception e) {
-        logger.errorf(
-                "Account Lookup failed. Exception: %s",
-                e.getClass().getSimpleName()
-        );
 
-        throw e;
+        logger.error("Account lookup failed", e);
+
+        return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                .entity(Map.of(
+                        "success", false,
+                        "message", "Unable to retrieve account details."
+                ))
+                .build();
     }
 }
 

@@ -519,7 +519,7 @@ function update(field, value) {
 .field-row select:focus,
 .field-row textarea:focus {
   outline: none;
-  border-color: #477eae;
+  border-color: #2E8B57;
 }
 
 .date-time {
@@ -553,7 +553,7 @@ function update(field, value) {
 }
 
 .save-btn {
-  background: #294b70;
+  background: #006B3F;
   color: white;
 }
 

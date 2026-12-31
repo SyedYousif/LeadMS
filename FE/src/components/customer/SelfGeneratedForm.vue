@@ -30,7 +30,7 @@ function update(field, value) {
 <template>
   <div class="form-card">
 
-    <h2>Self-Generated</h2>
+    <h2>New To Bank</h2>
 
     <div class="form-grid">
       <div class="field full">
@@ -203,7 +203,7 @@ h2:not(:first-child) {
 .field input:focus,
 .field select:focus {
   outline: none;
-  border-color: #477eae;
+  border-color: #2E8B57;
 }
 
 .full {

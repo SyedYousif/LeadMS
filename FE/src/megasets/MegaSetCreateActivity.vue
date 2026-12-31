@@ -291,7 +291,8 @@ function getLeadStatusId(status) {
   const map = {
     Closed: 1,
     "Convert To Client": 2,
-    "Under Follow Up": 3
+    "Unassigned":3,
+    "Under Follow Up": 21
   };
 
   return map[status] ?? null;
@@ -331,6 +332,7 @@ allLeads.value = records.map(record => ({
   // Lead information
   leadId: record.LEAD_ID,
   customerName: record.CUSTOMER_NAME || '',
+  status: record.STATUS || '',
 
   leadSource:
     Number(record.LEAD_AVENUE_ID) === 3 ||
@@ -339,7 +341,6 @@ allLeads.value = records.map(record => ({
       : 'self',
 
   leadAvenue: record.LEAD_AVENUE || '',
-  assignmentStatus: record.ASSIGN_STATUS || '',
   remarks: record.REMARKS || '',
 
   // Account information
@@ -646,7 +647,9 @@ LEAD INFORMATION
 
 Lead ID: ${lead.leadId}
 Customer Name: ${lead.customerName || ''}
-Relationship: ${lead.leadSource === 'existing' ? 'Existing Customer' : 'Self Generated'}
+Relationship: ${lead.leadSource === 'existing'
+  ? 'Existing Customer'
+  : 'New To Bank'}
 Lead Source: ${lead.leadSource || ''}
 
 ACCOUNT DETAILS

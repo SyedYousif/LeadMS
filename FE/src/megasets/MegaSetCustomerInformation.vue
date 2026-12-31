@@ -14,7 +14,7 @@
       <label for="leadSource">Lead Source</label>
       <select id="leadSource" v-model="leadSource" @change="changeLeadSource">
         <option value="existing">Existing Customer</option>
-        <option value="self">Self Generated</option>
+        <option value="self">New To Bank</option>
       </select>
     </div>
 
@@ -27,20 +27,11 @@
     readonly
   />
 </div>
-    <div class="field">
-  <label for="assignmentStatus">Assignment Status</label>
-  <select id="assignmentStatus" v-model.number="form.assignStatusId">
-    <option value="">Select Assignment Status</option>
-    <option :value="70">Assign</option>
-    <option :value="71">Unassigned</option>
-  </select>
-</div>
   </div>
   </fieldset>
 
  <ExistingCustomerForm
   v-if="isExistingCustomer"
-  v-auto-scroll
   class="auto-scroll-target"
   :model-value="form"
   :lookup-account="lookupAccount"
@@ -52,7 +43,6 @@
 
 <SelfGeneratedForm
   v-else
-  v-auto-scroll
   class="auto-scroll-target"
   :model-value="form"
   :validation-errors="validationErrors"
@@ -74,16 +64,20 @@
       </button>
     </div>
 
-<p
+<div
   v-if="message"
-  v-auto-scroll
-  class="auto-scroll-target"
+  class="feedback-message"
+  :class="messageType"
+  role="status"
+  aria-live="polite"
 >
-  {{ message }}
-</p>
+  <span class="feedback-icon">
+    {{ messageType === 'success' ? '✓' : '!' }}
+  </span>
+  <strong>{{ message }}</strong>
+</div>
     <!-- SHARED SEARCH -->
     <CustomerSearch
-     v-auto-scroll
     class="auto-scroll-target"
     @search="onSearch"
     @select-record="onSelectRecord"/>
@@ -111,11 +105,6 @@ function getInitialForm() {
     currentAddress: "",
     currentCity: "",
     remarks: "",
-    assignStatusId: 71,
-
-    // Visit information
-    visitDate: new Date().toISOString().slice(0, 10),
-    visitTime: new Date().toTimeString().slice(0, 5),
 
     customerType: null,
     businessType: null,
@@ -141,10 +130,6 @@ function getInitialForm() {
 
 
 function buildCustomerRequest(form, leadSource, branchCode) {
-  const visitDateTime =
-    form.visitDate && form.visitTime
-      ? `${form.visitDate}T${form.visitTime}:00`
-      : null;
 
   return {
     // LEADS table
@@ -165,11 +150,9 @@ function buildCustomerRequest(form, leadSource, branchCode) {
       leadSource === "existing" ? form.accountTitle || null : null,
 
     STATUS_ID: 3,
-    ASSIGN_STATUS_ID: form.assignStatusId ?? 71,
     REMARKS: form.remarks || null,
 
     // CUSTOMER_VISIT_REPORTS table
-    VISIT_DATETIME: visitDateTime,
     LEAD_ID: form.leadId || null,
     CUSTOMER_TYPE_ID: form.customerType,
     BUSINESS_TYPE_ID: form.businessType,
@@ -332,6 +315,7 @@ emits: [
 
 const selectedBranch = ref(currentUser?.branchCode || "");
     const message = ref("");
+    const messageType = ref("");
     const form = reactive(getInitialForm());
 
   const validationErrors = computed(() => {
@@ -447,22 +431,6 @@ function selectCustomerRecord(record) {
     currentCity: record.CURRENT_CITY ?? "",
     remarks: record.REMARKS ?? "",
 
-    // Assignment status
-    assignStatusId: getLovId(record.ASSIGN_STATUS, [
-      ["Assign", 70],
-      ["Unassigned", 71]
-    ]) ?? 71,
-
-    // Visit information
-    visitDate: record.VISIT_DATETIME
-  ? String(record.VISIT_DATETIME).slice(0, 10)
-  : "",
-
-visitTime: record.VISIT_DATETIME &&
-           String(record.VISIT_DATETIME).length >= 16
-  ? String(record.VISIT_DATETIME).slice(11, 16)
-  : "",
-
     // Convert readable LOV values into their numeric IDs.
     customerType: getLovId(record.CUSTOMER_TYPE, customerTypeOptions),
     businessType: getLovId(record.BUSINESS_TYPE, businessTypeOptions),
@@ -492,67 +460,84 @@ visitTime: record.VISIT_DATETIME &&
 
 
   async function saveCustomer(submit = false) {
-  message.value = "";
 
-  // Reveal all mandatory-field errors.
+  message.value = "";
+  messageType.value = "";
+
+  // Reveal mandatory-field errors.
   submitAttempted.value = true;
 
-  // Stop if any validation error exists.
+  // Stop if validation errors exist.
   if (Object.keys(validationErrors.value).length > 0) {
+
+    message.value =
+      "Please correct the highlighted fields before saving.";
+
+    messageType.value = "error";
+
     return;
   }
 
-  // Branch selection is handled separately.
   if (!selectedBranch.value) {
+
     message.value = "Please select a branch.";
+    messageType.value = "error";
+
     return;
   }
 
-  // Convert the form fields into the backend DTO format.
   const requestRecord = buildCustomerRequest(
     form,
     leadSource.value,
     selectedBranch.value
   );
 
-const onComplete = (result) => {
-  if (result?.success) {
+  const onComplete = (result) => {
 
-    const successMessage =
-      result.message ||
-      (submit
-        ? "Lead submitted successfully."
-        : "Lead saved successfully.");
+    if (result?.success) {
 
-    if (submit) {
-      // Clear the form only after successful Save and Submit.
-      clearForm();
+      const successMessage =
+        result.message ||
+        (submit
+          ? "Lead submitted successfully."
+          : "Customer information saved successfully.");
 
-      // Restore the success message after clearing.
+      if (submit) {
+
+        // Clear the form after successful submission.
+        resetForm();
+
+        message.value = successMessage;
+        messageType.value = "success";
+
+        return;
+      }
+
+      // Retain generated IDs when saving a draft.
+      if (result.leadId != null) {
+        form.leadId = result.leadId;
+      }
+
+      if (result.reportId != null) {
+        form.reportId = result.reportId;
+      }
+
+      if (result.leadAvenueId != null) {
+        form.leadAvenueId = result.leadAvenueId;
+      }
+
       message.value = successMessage;
-      return;
+      messageType.value = "success";
+
+    } else {
+
+      message.value =
+        result?.message ||
+        "Unable to save customer information.";
+
+      messageType.value = "error";
     }
-
-    // Retain generated IDs when saving without submitting.
-    if (result.leadId != null) {
-      form.leadId = result.leadId;
-    }
-
-    if (result.reportId != null) {
-      form.reportId = result.reportId;
-    }
-
-    if (result.leadAvenueId != null) {
-      form.leadAvenueId = result.leadAvenueId;
-    }
-
-    message.value = successMessage;
-
-  } else {
-    message.value =
-      result?.message || "Unable to save customer information.";
-  }
-};
+  };
 
   emit("save", {
     record: requestRecord,
@@ -588,6 +573,7 @@ const onComplete = (result) => {
       leadSource,
       selectedBranch,
       message,
+      messageType,
       form,
       validationErrors,
       isExistingCustomer,
@@ -670,7 +656,7 @@ const onComplete = (result) => {
 
 .top-grid .field select:focus {
   outline: none;
-  border-color: #477eae;
+  border-color: #2E8B57;
 }
 
 .top-grid .field label span {
@@ -703,7 +689,7 @@ const onComplete = (result) => {
 }
 
 .btn-primary {
-  background: #294b70;
+  background: #006B3F;
   color: white;
 }
 
@@ -718,8 +704,50 @@ const onComplete = (result) => {
 }
 
 .feedback-message {
-  color: #26734d;
-  font-size: 13px;
-  margin: 0 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 18px;
+  margin: 16px 0;
+  border-radius: 7px;
+  font-size: 15px;
+  line-height: 1.5;
+  border: 1px solid;
 }
+
+.feedback-message.success {
+  color: #176b3a;
+  background: #eaf7ef;
+  border-color: #a9dfbb;
+}
+
+.feedback-message.error {
+  color: #b42318;
+  background: #fff0ef;
+  border-color: #f2b8b5;
+}
+
+.feedback-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 23px;
+  height: 23px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-weight: 800;
+}
+
+.feedback-message.success .feedback-icon {
+  background: #176b3a;
+  color: white;
+}
+
+.feedback-message.error .feedback-icon {
+  background: #b42318;
+  color: white;
+}
+
 </style>

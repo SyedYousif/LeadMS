@@ -30,7 +30,7 @@ function handleDownloadLeadInformation() {
         <span>
           {{ lead.leadSource === 'existing'
             ? 'Existing Customer'
-            : 'Self Generated' }}
+            : 'New To Bank' }}
         </span>
       </div>
 
@@ -39,7 +39,7 @@ function handleDownloadLeadInformation() {
         <span>
           {{ lead.leadSource === 'existing'
             ? 'Existing Customer'
-            : 'Self Generated' }}
+            : 'New To Bank' }}
         </span>
       </div>
 
@@ -180,7 +180,7 @@ function handleDownloadLeadInformation() {
 
 .info-section h3 {
   font-size: 14px;
-  color: #294b70;
+  color: #006B3F;
   border-bottom: 1px solid #edf0f4;
   padding-bottom: 9px;
   margin: 0 0 12px;
@@ -209,7 +209,7 @@ function handleDownloadLeadInformation() {
   width: 100%;
   border: none;
   border-radius: 5px;
-  background: #294b70;
+  background: #006B3F;
   color: white;
   padding: 11px 15px;
   font-size: 12px;

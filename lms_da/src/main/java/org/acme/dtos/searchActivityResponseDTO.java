@@ -19,10 +19,7 @@ public class searchActivityResponseDTO {
     @Table(column = "LEAD_AVENUE")
     @ResponseParam (name = "LEAD_AVENUE")
     private String LEAD_AVENUE;
-    
-    @Table(column = "ASSIGN_STATUS")
-    @ResponseParam (name = "ASSIGN_STATUS")
-    private String ASSIGN_STATUS;
+
 
     @Table(column = "CUSTOMER_NAME")
     @ResponseParam (name = "CUSTOMER_NAME")
@@ -39,6 +36,10 @@ public class searchActivityResponseDTO {
     @Table(column = "LEAD_ID")
     @ResponseParam (name = "LEAD_ID")
     private Long LEAD_ID;
+
+    @Table(column = "STATUS")
+@ResponseParam(name = "STATUS")
+   private String STATUS;
 
     private String ACCOUNT_NUMBER;
 
@@ -116,6 +117,14 @@ private LocalDateTime NEXT_FOLLOWUP_AT;
 
     public String getREFERRAL_NAME() {
         return REFERRAL_NAME;
+    }
+
+    public String getSTATUS() {
+        return STATUS;
+    }
+
+    public void setSTATUS(String sTATUS) {
+        STATUS = sTATUS;
     }
 
     public void setREFERRAL_NAME(String rEFERRAL_NAME) {
@@ -318,13 +327,6 @@ private LocalDateTime NEXT_FOLLOWUP_AT;
         LEAD_AVENUE = lEAD_AVENUE;
     }
 
-    public String getASSIGN_STATUS() {
-        return ASSIGN_STATUS;
-    }
-
-    public void setASSIGN_STATUS(String aSSIGN_STATUS) {
-        ASSIGN_STATUS = aSSIGN_STATUS;
-    }
 
     public String getCUSTOMER_NAME() {
         return CUSTOMER_NAME;

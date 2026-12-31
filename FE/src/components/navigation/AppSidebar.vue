@@ -204,8 +204,8 @@ function isChildActive(item) {
 .sidebar {
   width: 235px;
   min-height: 100vh;
-  background: #172538;
-  color: #dbe4ef;
+  background: #123B2A;
+  color: #E2F0E8;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
@@ -222,12 +222,12 @@ function isChildActive(item) {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  border-bottom: 1px solid #304158;
+  border-bottom: 1px solid #245640;
 }
 
 .brand-icon {
   background: white;
-  color: #172538;
+  color: #006B3F;
   font-size: 18px;
   font-weight: 800;
   padding: 8px;
@@ -239,6 +239,7 @@ function isChildActive(item) {
   flex-direction: column;
   font-size: 17px;
   line-height: 1.2;
+  color: white;
 }
 
 .sidebar-navigation {
@@ -252,7 +253,7 @@ function isChildActive(item) {
   gap: 12px;
   border: none;
   background: transparent;
-  color: #bdc9d8;
+  color: #C5DCCF;
   padding: 13px 12px;
   border-radius: 5px;
   cursor: pointer;
@@ -263,7 +264,7 @@ function isChildActive(item) {
 
 .nav-item:hover,
 .nav-item.active {
-  background: #294764;
+  background: #087443;
   color: white;
 }
 
@@ -293,7 +294,7 @@ function isChildActive(item) {
   padding: 11px 5px;
   background: transparent;
   border: none;
-  color: #aab9ca;
+  color: #A8C8B5;
   font-size: 11px;
   cursor: pointer;
 }
@@ -306,24 +307,14 @@ function isChildActive(item) {
 .sidebar-footer {
   margin-top: auto;
   padding: 20px;
-  border-top: 1px solid #304158;
+  border-top: 1px solid #245640;
   display: flex;
   flex-direction: column;
   gap: 5px;
 }
 
 .sidebar-footer small {
-  color: #8495a9;
+  color: #A8C8B5;
   font-size: 10px;
-}
-
-@media(max-width: 600px) {
-  .sidebar {
-    width: 190px;
-  }
-
-  .sidebar.collapsed {
-    width: 60px;
-  }
 }
 </style>

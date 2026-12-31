@@ -97,7 +97,7 @@ function handleDateFromChange(value) {
   }
 
   const isFollowUp =
-    props.modelValue.status === "Under Follow Up";
+    String(props.modelValue.status) === "21"
 
   // Under Follow Up: future dates allowed only within 30 days
   if (isFollowUp && value > next30Days.value) {
@@ -139,7 +139,8 @@ function handleDateToChange(value) {
   }
 
   const isFollowUp =
-    props.modelValue.status === "Under Follow Up";
+    String(props.modelValue.status) === "21"
+    
 
   // Under Follow Up: future dates allowed only within 30 days
   if (isFollowUp && value > next30Days.value) {
@@ -176,7 +177,7 @@ function handleDateToChange(value) {
 // Search validation
 function validateAndSearch() {
   const filters = props.modelValue;
-  const isFollowUp = filters.status === "Under Follow Up";
+  const isFollowUp = String(props.modelValue.status) === "21"
 
   validationErrors.value = {};
 
@@ -255,7 +256,7 @@ function validateAndSearch() {
         >
           <option value="">--Select--</option>
           <option value="existing">Existing Customer</option>
-          <option value="self">Self Generated</option>
+          <option value="self">New To Bank</option>
         </select>
       </div>
 
@@ -268,9 +269,10 @@ function validateAndSearch() {
           @blur="validateField('status')"
         >
           <option value="">--Select--</option>
-          <option>Under Follow Up</option>
-          <option>Convert To Client</option>
-          <option>Closed</option>
+          <option value="3">Unassigned</option>
+<option value="21">Under Follow Up</option>
+<option value="2">Convert To Client</option>
+<option value="1">Closed</option>
         </select>
        <small
     v-if="validationErrors.status"
@@ -485,7 +487,7 @@ h2 {
 }
 
 .search-actions button {
-  background: #294b70;
+  background: #006B3F;
   color: white;
   border: none;
   border-radius: 5px;

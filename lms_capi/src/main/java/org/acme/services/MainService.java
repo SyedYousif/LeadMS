@@ -169,13 +169,13 @@ public AuthenticatedUserDTO getAuthenticatedUser(String keycloakUserId) {
 }
 
 public tools.jackson.databind.JsonNode getAccountByNumber(
-        String accountNumber) {
+        String accountNumber, Long LeadId) {
 
     logger.info("Starting DA call for Account Lookup");
 
     try {
         tools.jackson.databind.JsonNode response =
-                dataaccessApi.fetchAccountByNumber(accountNumber);
+                dataaccessApi.fetchAccountByNumber(accountNumber, LeadId);
 
         logger.info("DA call successful for Account Lookup");
 

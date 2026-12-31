@@ -8,8 +8,6 @@ import jakarta.validation.constraints.NotNull;
 public class searchActivityRequestDTO {
     private Long LEAD_AVENUE_ID;
 
-    private Integer ASSIGN_STATUS_ID;
-
     private String CUSTOMER_NAME;
 
     private String BRANCH_CODE;
@@ -22,13 +20,6 @@ public class searchActivityRequestDTO {
         LEAD_AVENUE_ID = lEAD_AVENUE_ID;
     }
 
-    public Integer getASSIGN_STATUS_ID() {
-        return ASSIGN_STATUS_ID;
-    }
-
-    public void setASSIGN_STATUS_ID(Integer aSSIGN_STATUS_ID) {
-        ASSIGN_STATUS_ID = aSSIGN_STATUS_ID;
-    }
 
     public String getCUSTOMER_NAME() {
         return CUSTOMER_NAME;

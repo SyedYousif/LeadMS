@@ -13,11 +13,12 @@ const props = defineProps({
     default: () => [
       { label: "Vendors/Distributors/Suppliers", outgoing: 7, incoming: 0 },
       { label: "Self-Generated", outgoing: 18, incoming: 0 },
-      { label: "Existing Customer", outgoing: 4, incoming: 0 },
-      { label: "Employee", outgoing: 2, incoming: 0 },
     ],
   },
-  outgoingColor: { type: String, default: "#3d4a57" },
+  outgoingColor: {
+  type: String,
+  default: "#00843D"
+},
   incomingColor: { type: String, default: "#9aa6b2" },
 });
 

@@ -38,20 +38,8 @@ function update(field, value) {
           @change="update('leadSource', $event.target.value)"
         >
           <option value="">Select</option>
-          <option value="Self Generated">Self Generated</option>
+          <option value="Self Generated">New To Bank</option>
           <option value="Existing Customer">Existing Customer</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label>Status</label>
-        <select
-          :value="modelValue.status"
-          @change="update('status', $event.target.value)"
-        >
-          <option value="">Select</option>
-          <option>Assign</option>
-          <option>Unassign</option>
         </select>
       </div>
 
@@ -155,7 +143,7 @@ h2 {
 }
 
 .search-btn {
-  background: #294b70;
+  background: #006B3F;
   color: white;
 }
 

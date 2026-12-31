@@ -33,9 +33,9 @@ public class customerInfoQuery {
         "INSERT INTO LMS.LEADS " +
         "(LEAD_AVENUE_ID, BRANCH_ID, CUSTOMER_NAME, CONTACT_NO, " +
         "EMAIL, CURRENT_ADDRESS, CURRENT_CITY, CNIC, ACCOUNT_ID, " +
-        "STATUS_ID, ASSIGN_STATUS_ID, IS_SUBMITTED, CREATED_BY, " +
+        "STATUS_ID, IS_SUBMITTED, CREATED_BY, " +
         "REMARKS, CREATED_AT) " +
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT TIMESTAMP)";
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT TIMESTAMP)";
 
     queryMapObj.put("queryString", query);
     queryMapObj.put("errorMessage", "Lead insertion failed");
@@ -79,7 +79,6 @@ public class customerInfoQuery {
         "CURRENT_CITY = ?, " +
         "CNIC = ?, " +
         "ACCOUNT_ID = ?, " +
-        "ASSIGN_STATUS_ID = ?, " +
         "IS_SUBMITTED = ?, " +
         "REMARKS = ? " +
         "WHERE LEAD_ID = ? AND BRANCH_ID = ?";
@@ -97,7 +96,6 @@ public static Map<String, String> updateCustomerData(
 
     String query =
         "UPDATE LMS.CUSTOMER_VISIT_REPORTS SET " +
-        "VISIT_DATETIME = ?, " +
         "CUSTOMER_TYPE_ID = ?, " +
         "BUSINESS_TYPE_ID = ?, " +
         "CUSTOMER_CATEGORY_ID = ?, " +

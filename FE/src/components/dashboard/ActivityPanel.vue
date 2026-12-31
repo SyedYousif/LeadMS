@@ -55,7 +55,7 @@ defineProps({
   font-weight: 700;
   font-size: 13px;
   color: #35485e;
-  border-bottom: 3px solid #294966;
+  border-bottom: 3px solid #00843D;
 }
 
 .table-header,

@@ -15,13 +15,17 @@ const criteria = reactive({
 const results = ref([])
 const searched = ref(false)
 
-function search() {
-  searched.value = true
-  results.value = []
+const searchFailed = ref(false);
 
-  emit('search', { ...criteria }, (records) => {
-    results.value = Array.isArray(records) ? records : []
-  })
+function search() {
+  searched.value = true;
+  searchFailed.value = false;
+  results.value = [];
+
+  emit('search', { ...criteria }, (records, options = {}) => {
+    searchFailed.value = options.failed === true;
+    results.value = Array.isArray(records) ? records : [];
+  });
 }
 
 function selectRecord(record) {
@@ -35,10 +39,11 @@ function clearSearch() {
     cnic: '',
     status: '',
     contactNumber: ''
-  })
+  });
 
-  results.value = []
-  searched.value = false
+  results.value = [];
+  searched.value = false;
+  searchFailed.value = false;
 }
 </script>
 
@@ -59,14 +64,13 @@ function clearSearch() {
       </div>
 
       <div class="field">
-        <label>Status</label>
-        <select v-model="criteria.status">
-          <option value="">Select</option>
-          <option>Closed</option>
-          <option>Convert to Client</option>
-          <option>Under Follow up</option>
-        </select>
-      </div>
+  <label>Status</label>
+  <select v-model="criteria.status">
+    <option value="">Select</option>
+    <option value="3">Unassigned</option>
+    <option value="21">Under Follow Up</option>
+  </select>
+</div>
 
       <div class="field">
         <label>Lead ID</label>
@@ -105,7 +109,7 @@ function clearSearch() {
       </button>
     </div>
  
-<div v-if="searched" class="results-section">
+<div v-if="searched && !searchFailed" class="results-section">
 
   <h3>Search Results</h3>
 
@@ -233,7 +237,7 @@ h2 {
 }
 
 .select-button {
-  background: #294b70;
+  background: #006B3F;
   color: white;
   border: none;
   border-radius: 5px;
@@ -248,7 +252,7 @@ h2 {
 }
 
 .search-button {
-  background: #294b70;
+  background: #006B3F;
   color: white;
 }
 

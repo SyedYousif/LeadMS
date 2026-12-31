@@ -5,7 +5,7 @@ defineProps({
   icon: String,
   accent: {
     type: String,
-    default: '#315f88'
+    default: '#00843D'
   },
   linked: {
     type: Boolean,

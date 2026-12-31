@@ -22,7 +22,6 @@ StringBuilder query = new StringBuilder(
 "avenue.LOV_VALUE AS LEAD_AVENUE, " +
 "status.NAME AS STATUS, " +
 "l.CUSTOMER_NAME, " +
-"assign.LOV_VALUE AS ASSIGN_STATUS, " +
     "a.ACCOUNT_TITLE, " +
     "a.ACCOUNT_NUMBER, " +
     "(SELECT la.CONVERTED_ACCOUNT_NO " +
@@ -63,28 +62,25 @@ StringBuilder query = new StringBuilder(
     "JOIN LMS.LOV_MASTER avenue " +
     "ON l.LEAD_AVENUE_ID = avenue.LOV_ID " +
 
-    "JOIN LMS.LOV_MASTER assign " +
-    "ON l.ASSIGN_STATUS_ID = assign.LOV_ID " +
-
     "LEFT JOIN LMS.LEAD_STATUS status " +
 "ON l.STATUS_ID = status.STATUS_ID " +
 
 "LEFT JOIN LMS.USERS creator " +
 "ON l.CREATED_BY = creator.USER_ID " +
 
-    "JOIN LMS.LOV_MASTER business " +
+    "LEFT JOIN LMS.LOV_MASTER business " +
     "ON cvr.BUSINESS_TYPE_ID = business.LOV_ID " +
 
-    "JOIN LMS.LOV_MASTER category " +
+    "LEFT JOIN LMS.LOV_MASTER category " +
     "ON cvr.CUSTOMER_CATEGORY_ID = category.LOV_ID " +
 
-    "JOIN LMS.LOV_MASTER purpose " +
+    "LEFT JOIN LMS.LOV_MASTER purpose " +
     "ON cvr.VISIT_PURPOSE_ID = purpose.LOV_ID " +
 
-    "JOIN LMS.LOV_MASTER visiting " +
+    "LEFT JOIN LMS.LOV_MASTER visiting " +
     "ON cvr.PERSONS_VISITING_ID = visiting.LOV_ID " +
 
-    "JOIN LMS.LOV_MASTER classification " +
+    "LEFT JOIN LMS.LOV_MASTER classification " +
     "ON cvr.CLASSIFICATION_ID = classification.LOV_ID " +
 
     "JOIN LMS.BRANCHES b " +

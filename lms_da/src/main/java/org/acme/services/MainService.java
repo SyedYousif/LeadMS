@@ -439,7 +439,7 @@ if (timestamp != null) {
 // =========================================
 
 public Map<String, Object> getAccountByNumber(
-        String accountNumber) throws Exception {
+        String accountNumber, Long leadId) throws Exception {
 
     if (accountNumber == null || accountNumber.isBlank()) {
         throw new IllegalArgumentException(
@@ -462,9 +462,11 @@ public Map<String, Object> getAccountByNumber(
                 return null;
             }
 
+            Long accountId = rs.getLong("ID");
+
             Map<String, Object> account = new java.util.HashMap<>();
 
-            account.put("ID", rs.getLong("ID"));
+            account.put("ID", accountId);
             account.put("ACCOUNT_NUMBER",
                     rs.getString("ACCOUNT_NUMBER"));
             account.put("ACCOUNT_TITLE",
@@ -473,6 +475,45 @@ public Map<String, Object> getAccountByNumber(
             if (rs.next()) {
                 throw new SQLException(
                         "Multiple accounts found for the same account number");
+            }
+
+            // Check whether this account is already linked to another lead.
+            String duplicateQuery;
+
+            if (leadId == null) {
+                // New lead: check all existing leads.
+                duplicateQuery =
+                        "SELECT LEAD_ID " +
+                        "FROM LMS.LEADS " +
+                        "WHERE ACCOUNT_ID = ? " +
+                        "FETCH FIRST 1 ROW ONLY";
+            } else {
+                // Existing lead: exclude the current lead.
+                duplicateQuery =
+                        "SELECT LEAD_ID " +
+                        "FROM LMS.LEADS " +
+                        "WHERE ACCOUNT_ID = ? " +
+                        "AND LEAD_ID <> ? " +
+                        "FETCH FIRST 1 ROW ONLY";
+            }
+
+            try (PreparedStatement duplicatePs =
+                         connection.prepareStatement(duplicateQuery)) {
+
+                duplicatePs.setLong(1, accountId);
+
+                if (leadId != null) {
+                    duplicatePs.setLong(2, leadId);
+                }
+
+                try (ResultSet duplicateRs =
+                             duplicatePs.executeQuery()) {
+
+                    if (duplicateRs.next()) {
+                        throw new IllegalArgumentException(
+                                "Account already has a lead assigned.");
+                    }
+                }
             }
 
             return account;
@@ -645,13 +686,6 @@ if (leadId != null) {
                     "IS_SUBMITTED must be either 0 or 1");
         }
 
-        Long assignStatusId = request.getASSIGN_STATUS_ID();
-
-        if (assignStatusId == null ||
-                (assignStatusId != 70L && assignStatusId != 71L)) {
-            throw new IllegalArgumentException(
-                    "ASSIGN_STATUS_ID must be either 70 or 71");
-        }
 
         long generatedLeadId;
         Long generatedReportId = null;
@@ -724,6 +758,44 @@ if (Long.valueOf(3L).equals(leadAvenueId)) {
                         "Multiple accounts found for the same account number");
             }
         }
+        // Check whether this account is already assigned to another lead.
+String duplicateAccountSql;
+
+if (leadId == null) {
+    // New lead: check all existing leads.
+    duplicateAccountSql =
+            "SELECT LEAD_ID " +
+            "FROM LMS.LEADS " +
+            "WHERE ACCOUNT_ID = ? " +
+            "FETCH FIRST 1 ROW ONLY";
+} else {
+    // Existing lead: exclude the current lead being edited.
+    duplicateAccountSql =
+            "SELECT LEAD_ID " +
+            "FROM LMS.LEADS " +
+            "WHERE ACCOUNT_ID = ? " +
+            "AND LEAD_ID <> ? " +
+            "FETCH FIRST 1 ROW ONLY";
+}
+
+try (PreparedStatement duplicatePs =
+             connection.prepareStatement(duplicateAccountSql)) {
+
+    duplicatePs.setLong(1, accountId);
+
+    if (leadId != null) {
+        duplicatePs.setLong(2, leadId);
+    }
+
+    try (ResultSet duplicateRs = duplicatePs.executeQuery()) {
+
+        if (duplicateRs.next()) {
+            throw new IllegalArgumentException(
+                    "Account already has a lead assigned."
+            );
+        }
+    }
+}
     }
 
 } else if (Long.valueOf(1L).equals(leadAvenueId)) {
@@ -768,11 +840,10 @@ if (accountId != null) {
 } else {
     ps.setNull(8, Types.BIGINT);
 }
-                ps.setLong(9, assignStatusId);
-                ps.setInt(10, isSubmitted);
-                ps.setString(11, request.getREMARKS());
-                ps.setLong(12, leadId);
-                ps.setLong(13, branchId);
+                ps.setInt(9, isSubmitted);
+                ps.setString(10, request.getREMARKS());
+                ps.setLong(11, leadId);
+                ps.setLong(12, branchId);
 
                 int rows = ps.executeUpdate();
 
@@ -790,36 +861,28 @@ if (accountId != null) {
             try (PreparedStatement ps =
                          connection.prepareStatement(updateReportSql)) {
 
-                if (request.getVISIT_DATETIME() != null) {
-                    ps.setTimestamp(
-                            1,
-                            Timestamp.valueOf(request.getVISIT_DATETIME()));
-                } else {
-                    ps.setNull(1, Types.TIMESTAMP);
-                }
 
-                ps.setObject(2, request.getCUSTOMER_TYPE_ID());
-                ps.setObject(3, request.getBUSINESS_TYPE_ID());
-                ps.setObject(4, request.getCUSTOMER_CATEGORY_ID());
-                ps.setObject(5, request.getVISIT_PURPOSE_ID());
-                ps.setObject(6, request.getPERSONS_VISITING_ID());
-                ps.setObject(7, request.getCLASSIFICATION_ID());
+               ps.setObject(1, request.getCUSTOMER_TYPE_ID());
+ps.setObject(2, request.getBUSINESS_TYPE_ID());
+ps.setObject(3, request.getCUSTOMER_CATEGORY_ID());
+ps.setObject(4, request.getVISIT_PURPOSE_ID());
+ps.setObject(5, request.getPERSONS_VISITING_ID());
+ps.setObject(6, request.getCLASSIFICATION_ID());
 
-                ps.setString(8, request.getINDUSTRY_SECTOR());
-                ps.setString(9, request.getKEY_PERSONS_MET());
-                ps.setString(10, request.getBANKING_WITH());
-                ps.setString(11, request.getOTHER_BANKS_FACILITIES());
-                ps.setString(12, request.getPREMISES_ADDRESS());
-                ps.setString(13, request.getNEXT_VISIT_DEPT());
-                ps.setString(14, request.getNEXT_VISIT_OFFICIALS());
-                ps.setString(15, request.getKEY_SUPPLIER());
-                ps.setString(16, request.getKEY_BUYER());
-                ps.setString(17, request.getVISIT_SUMMARY());
-                ps.setString(18, request.getREFERRAL_NAME());
-                ps.setString(19, request.getREFERRAL_NUMBER());
+ps.setString(7, request.getINDUSTRY_SECTOR());
+ps.setString(8, request.getKEY_PERSONS_MET());
+ps.setString(9, request.getBANKING_WITH());
+ps.setString(10, request.getOTHER_BANKS_FACILITIES());
+ps.setString(11, request.getPREMISES_ADDRESS());
+ps.setString(12, request.getNEXT_VISIT_DEPT());
+ps.setString(13, request.getNEXT_VISIT_OFFICIALS());
+ps.setString(14, request.getKEY_SUPPLIER());
+ps.setString(15, request.getKEY_BUYER());
+ps.setString(16, request.getVISIT_SUMMARY());
+ps.setString(17, request.getREFERRAL_NAME());
+ps.setString(18, request.getREFERRAL_NUMBER());
 
-                ps.setLong(20, leadId);
-
+ps.setLong(19, leadId);
                 int rows = ps.executeUpdate();
 
                 if (rows != 1) {
@@ -892,11 +955,9 @@ if (accountId != null) {
 
 // Every new lead starts Under Follow Up.
 ps.setLong(10, 3L);
-
-ps.setLong(11, assignStatusId);
-ps.setInt(12, isSubmitted);
-ps.setLong(13, request.getCREATED_BY());
-ps.setString(14, request.getREMARKS());
+ps.setInt(11, isSubmitted);
+ps.setLong(12, request.getCREATED_BY());
+ps.setString(13, request.getREMARKS());
 
                 int rows = ps.executeUpdate();
 
@@ -930,13 +991,9 @@ ps.setString(14, request.getREMARKS());
 
                 ps.setLong(1, generatedLeadId);
 
-                if (request.getVISIT_DATETIME() != null) {
-                    ps.setTimestamp(
-                            2,
-                            Timestamp.valueOf(request.getVISIT_DATETIME()));
-                } else {
-                    ps.setNull(2, Types.TIMESTAMP);
-                }
+                
+                ps.setNull(2, Types.TIMESTAMP);
+                
 
                 ps.setObject(3, request.getCUSTOMER_TYPE_ID());
                 ps.setObject(4, request.getBUSINESS_TYPE_ID());
@@ -1150,7 +1207,6 @@ response.setREFERRAL_NUMBER(rs.getString("REFERRAL_NUMBER"));
 response.setVISIT_SUMMARY(rs.getString("VISIT_SUMMARY"));
 
 response.setSTATUS(rs.getString("STATUS"));
-response.setASSIGN_STATUS(rs.getString("ASSIGN_STATUS"));
 
 response.setCNIC(rs.getString("CNIC"));
 response.setACCOUNT_TITLE(rs.getString("ACCOUNT_TITLE"));
@@ -1238,13 +1294,6 @@ statement.setInt(index++, request.getBRANCH_ID());
             );
         }
 
-        if (request.getASSIGN_STATUS_ID() != null) {
-            statement.setInt(
-                    index++,
-                    request.getASSIGN_STATUS_ID()
-            );
-        }
-
         if (request.getCUSTOMER_NAME() != null
                 && !request.getCUSTOMER_NAME().trim().isEmpty()) {
 
@@ -1294,10 +1343,6 @@ statement.setInt(index++, request.getBRANCH_ID());
                         rs.getString("LEAD_AVENUE")
                 );
 
-                response.setASSIGN_STATUS(
-                        rs.getString("ASSIGN_STATUS")
-                );
-
                 // Customer information
                 response.setCUSTOMER_NAME(
                         rs.getString("CUSTOMER_NAME")
@@ -1306,6 +1351,8 @@ statement.setInt(index++, request.getBRANCH_ID());
                 response.setCONTACT_NO(
                         rs.getString("CONTACT_NO")
                 );
+
+                response.setSTATUS(rs.getString("STATUS"));
 
                 response.setEMAIL(
                         rs.getString("EMAIL")
@@ -1539,7 +1586,9 @@ if (leadBranchId == null
 // Only these lead statuses are valid.
 if (!Long.valueOf(1L).equals(currentStatusId) &&
         !Long.valueOf(2L).equals(currentStatusId) &&
-        !Long.valueOf(3L).equals(currentStatusId)) {
+        !Long.valueOf(3L).equals(currentStatusId) &&
+         !Long.valueOf(21L).equals(currentStatusId)
+) {
 
     throw new IllegalArgumentException(
             "Invalid current lead status");
@@ -1553,20 +1602,32 @@ if (!Long.valueOf(1L).equals(leadAvenueId) &&
             "Only NTB and ETB leads can be converted into clients");
 }
 
-// A lead already converted or closed cannot be converted again.
-if (Long.valueOf(2L).equals(currentStatusId) &&
-        Long.valueOf(2L).equals(request.getNEW_STATUS_ID())) {
+// A lead already converted or closed cannot be allowed to create activity
+if (Long.valueOf(2L).equals(currentStatusId)) {
 
     throw new IllegalArgumentException(
-            "This lead has already been converted into a client");
+            "This lead is already converted into a client. No further activities are allowed.");
 }
 
-if (Long.valueOf(1L).equals(currentStatusId) &&
-        Long.valueOf(2L).equals(request.getNEW_STATUS_ID())) {
+if (Long.valueOf(1L).equals(currentStatusId)) {
 
     throw new IllegalArgumentException(
-            "A closed lead cannot be converted into a client");
+            "This lead is already closed. No further activities are allowed.");
 }
+
+Long requestedStatusId = request.getNEW_STATUS_ID();
+
+if (requestedStatusId == null ||
+        (!Long.valueOf(1L).equals(requestedStatusId) &&
+         !Long.valueOf(2L).equals(requestedStatusId) &&
+         !Long.valueOf(21L).equals(requestedStatusId))) {
+
+    throw new IllegalArgumentException(
+            "Invalid activity status. Allowed statuses are Closed, Convert To Client and Under Follow Up."
+    );
+}
+
+
 
 
         // =========================================
@@ -1585,7 +1646,8 @@ Long newAccountId = existingAccountId;
 // A conversion occurs when the lead moves
 // from Under Follow Up (3) to Converted (2).
 boolean isConversion =
-        Long.valueOf(3L).equals(currentStatusId) &&
+        (Long.valueOf(3L).equals(currentStatusId) ||
+         Long.valueOf(21L).equals(currentStatusId)) &&
         Long.valueOf(2L).equals(request.getNEW_STATUS_ID());
 
 if (isConversion) {
@@ -1698,6 +1760,8 @@ if (Long.valueOf(1L).equals(leadAvenueId)) {
                 "The entered account number does not match the account linked to this lead");
     }
 
+    
+
     // Use the authoritative account details from DB2.
     // Do not create another account or change ACCOUNT_ID.
 
@@ -1800,6 +1864,44 @@ if (Long.valueOf(1L).equals(leadAvenueId)) {
             }
         }
 
+
+// =========================================
+// UPDATE CUSTOMER VISIT DATETIME
+// USING THE LATEST ACTIVITY DATETIME
+// =========================================
+
+if (request.getACTIVITY_DATETIME() == null) {
+    throw new IllegalArgumentException(
+            "Activity date and time are required."
+    );
+}
+
+String updateVisitDateTimeSql =
+        "UPDATE LMS.CUSTOMER_VISIT_REPORTS " +
+        "SET VISIT_DATETIME = ? " +
+        "WHERE LEAD_ID = ?";
+
+try (PreparedStatement visitPs =
+             connection.prepareStatement(updateVisitDateTimeSql)) {
+
+    visitPs.setTimestamp(
+            1,
+            Timestamp.valueOf(request.getACTIVITY_DATETIME())
+    );
+
+    visitPs.setLong(2, request.getLEAD_ID());
+
+    int updatedRows = visitPs.executeUpdate();
+
+    if (updatedRows != 1) {
+        throw new SQLException(
+                "Unable to update visit date and time for this lead."
+        );
+    }
+}
+
+
+
         // =========================================
 // STEP 4: UPDATE LEADS TABLE
 // =========================================
@@ -1825,7 +1927,7 @@ if (isConversion) {
         "ACCOUNT_ID = ? " +
         "WHERE LEAD_ID = ? " +
         "AND BRANCH_ID = ? " +
-        "AND STATUS_ID = 3 " +
+        "AND STATUS_ID IN (3, 21) " +
         "AND LEAD_AVENUE_ID IN (1, 3)";
 
     try (PreparedStatement ps =
@@ -1849,24 +1951,36 @@ if (isConversion) {
     // NORMAL ACTIVITY: UPDATE STATUS ONLY
     // =========================================
 
+     if (Long.valueOf(1L).equals(request.getNEW_STATUS_ID())) {
+
+    // Closed lead: release its account for future leads.
     updateLeadQuery =
-            "UPDATE LMS.LEADS " +
-            "SET STATUS_ID = ? " +
-            "WHERE LEAD_ID = ? AND BRANCH_ID = ?";
+        "UPDATE LMS.LEADS " +
+        "SET STATUS_ID = ?, ACCOUNT_ID = NULL " +
+        "WHERE LEAD_ID = ? AND BRANCH_ID = ?";
 
-    try (PreparedStatement ps =
-                 connection.prepareStatement(updateLeadQuery)) {
+} else {
 
-        ps.setLong(1, request.getNEW_STATUS_ID());
-        ps.setLong(2, request.getLEAD_ID());
-        ps.setLong(3, leadBranchId);
+    // Other activities: retain existing account association.
+    updateLeadQuery =
+        "UPDATE LMS.LEADS " +
+        "SET STATUS_ID = ? " +
+        "WHERE LEAD_ID = ? AND BRANCH_ID = ?";
+}
 
-        if (ps.executeUpdate() != 1) {
-            throw new SQLException(
-                    "Failed to update lead status"
-            );
-        }
+try (PreparedStatement ps =
+         connection.prepareStatement(updateLeadQuery)) {
+
+    ps.setLong(1, request.getNEW_STATUS_ID());
+    ps.setLong(2, request.getLEAD_ID());
+    ps.setLong(3, leadBranchId);
+
+    if (ps.executeUpdate() != 1) {
+        throw new SQLException(
+            "Failed to update lead status"
+        );
     }
+}
 }
 
         // =========================================
@@ -2111,10 +2225,6 @@ response.setASSIGN_ZONE(
 
                 response.setLEAD_AVENUE(
                         rs.getString("LEAD_AVENUE")
-                );
-
-                response.setASSIGN_STATUS(
-                        rs.getString("ASSIGN_STATUS")
                 );
 
                 response.setCUSTOMER_NAME(

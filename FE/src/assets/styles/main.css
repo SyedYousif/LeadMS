@@ -7,6 +7,16 @@
   padding: 0;
 }
 
+:root {
+  /* Bank Al Habib-inspired LeadMS theme */
+  --brand-primary: #006B3F;
+  --brand-secondary: #00843D;
+  --brand-hover: #2E8B57;
+  --brand-dark: #123B2A;
+  --brand-light: #E8F5EE;
+  --brand-border: #A8D5BB;
+}
+
 html,
 body,
 #app {

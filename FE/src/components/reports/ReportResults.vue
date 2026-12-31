@@ -57,7 +57,7 @@ function leadTypeName(record) {
     avenue === "Self-Generated" ||
     avenue === "Self Generated"
   ) {
-    return "Self Generated";
+    return "New To Bank";
   }
 
   return avenue;
@@ -440,7 +440,7 @@ function downloadPdf() {
 .download-actions button {
   border: none;
   border-radius: 4px;
-  background: #294b70;
+  background: #006B3F;
   color: white;
   padding: 9px 15px;
   font-size: 11px;

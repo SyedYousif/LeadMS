@@ -211,16 +211,6 @@ export default {
       label: "Total ETB Leads",
       outgoing: data.totalETBLeads ?? 0,
       incoming: 0
-    },
-    {
-      label: "Total Employees",
-      outgoing: data.totalEmployees ?? 0,
-      incoming: 0
-    },
-    {
-      label: "Total Vendors / Distributors",
-      outgoing: data.totalVendorDistributorLeads ?? 0,
-      incoming: 0
     }
   ];
 
@@ -241,7 +231,7 @@ this.leadStatuses = [
   {
     name: "Under Follow Up",
     value: data.leadsUnderFollowUp ?? 0,
-    color: "#315f88"
+    color:"#006B3F"
   }
 ];
 

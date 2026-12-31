@@ -19,7 +19,7 @@ public class branchUserDashboardQuery {
     public static Map<String, String> getTotalAssignedLeadsQry(branchUserDashboardRequestDTO branchUserDashboardRequestDTO) {
         Map<String,String> queryMapObj = new HashMap<>();
          String query = """
-            SELECT COUNT(LEAD_ID) AS TOTAL_ASSIGNED_LEADS FROM LMS.LEADS l JOIN LMS.BRANCHES b ON l.BRANCH_ID = b.BRANCH_ID WHERE b.BRANCH_CODE = ? AND l.ASSIGN_STATUS_ID = 70;
+            SELECT COUNT(LEAD_ID) AS TOTAL_ASSIGNED_LEADS FROM LMS.LEADS l JOIN LMS.BRANCHES b ON l.BRANCH_ID = b.BRANCH_ID WHERE b.BRANCH_CODE = ? AND l.STATUS_ID IN (1,2,21);
             """;
         queryMapObj.put("queryString",query);
         return queryMapObj;
@@ -46,7 +46,7 @@ public class branchUserDashboardQuery {
     public static Map<String, String> getUnderFollowUpLeadsQry(branchUserDashboardRequestDTO branchUserDashboardRequestDTO) {
         Map<String,String> queryMapObj = new HashMap<>();
          String query = """
-            SELECT COUNT(LEAD_ID) AS TOTAL_UNDER_FOLLOW_UP_LEADS FROM LMS.LEADS l JOIN LMS.BRANCHES b ON l.BRANCH_ID = b.BRANCH_ID WHERE b.BRANCH_CODE = ? AND l.STATUS_ID = 3;
+            SELECT COUNT(LEAD_ID) AS TOTAL_UNDER_FOLLOW_UP_LEADS FROM LMS.LEADS l JOIN LMS.BRANCHES b ON l.BRANCH_ID = b.BRANCH_ID WHERE b.BRANCH_CODE = ? AND l.STATUS_ID = 21;
             """;
         queryMapObj.put("queryString",query);
         return queryMapObj;

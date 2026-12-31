@@ -64,7 +64,8 @@ AuthenticatedUserDTO fetchAuthenticatedUser(
 @Path("/account/{accountNumber}")
 @Produces(MediaType.APPLICATION_JSON)
 public tools.jackson.databind.JsonNode fetchAccountByNumber(
-        @PathParam("accountNumber") String accountNumber
+        @PathParam("accountNumber") String accountNumber,
+        @QueryParam("leadId") Long leadId
 );
 
 @GET

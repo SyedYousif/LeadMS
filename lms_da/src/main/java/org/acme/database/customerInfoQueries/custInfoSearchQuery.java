@@ -36,7 +36,6 @@ public class custInfoSearchQuery {
             "cvr.REFERRAL_NAME, cvr.REFERRAL_NUMBER, " +
             "cvr.VISIT_SUMMARY, " +
             "status.NAME AS STATUS, " +
-            "assign.LOV_VALUE AS ASSIGN_STATUS, " +
             "l.CNIC, a.ACCOUNT_TITLE, l.CREATED_BY " +
 
             "FROM LMS.LEADS l " +
@@ -52,9 +51,6 @@ public class custInfoSearchQuery {
 
             "LEFT JOIN LMS.LOV_MASTER avenue " +
             "ON l.LEAD_AVENUE_ID = avenue.LOV_ID " +
-
-            "LEFT JOIN LMS.LOV_MASTER assign " +
-            "ON l.ASSIGN_STATUS_ID = assign.LOV_ID " +
 
             "LEFT JOIN LMS.LEAD_STATUS status " +
             "ON l.STATUS_ID = status.STATUS_ID " +

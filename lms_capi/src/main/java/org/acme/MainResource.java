@@ -19,6 +19,7 @@ import jakarta.ws.rs.core.Response;
 import java.util.ArrayList;
 import tools.jackson.databind.node.ObjectNode;
 import java.util.List;
+import java.util.Map;
 
 
 @Path("/core-api")
@@ -565,34 +566,61 @@ public AuthenticatedUserDTO validateLogin(
 @Path("/Account/{accountNumber}")
 @RolesAllowed("BRANCH_USER")
 @Produces(MediaType.APPLICATION_JSON)
-public tools.jackson.databind.JsonNode getAccountByNumber(
-        @PathParam("accountNumber") String accountNumber) {
+public Response getAccountByNumber(
+        @PathParam("accountNumber") String accountNumber,
+        @QueryParam("leadId") Long leadId) {
 
     logger.info("Account lookup request received");
 
-    if (accountNumber == null || accountNumber.isBlank()) {
-        throw new BadRequestException("Account number is required");
-    }
-
     try {
-        tools.jackson.databind.JsonNode response =
-                mainService.getAccountByNumber(accountNumber.trim());
-
-        if (response == null || response.isNull()) {
-            throw new NotFoundException("Account not found");
+        if (accountNumber == null || accountNumber.isBlank()) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity(Map.of(
+                            "success", false,
+                            "message", "Account number is required."
+                    ))
+                    .build();
         }
 
-        logger.info("Account lookup completed successfully");
+        tools.jackson.databind.JsonNode account =
+                mainService.getAccountByNumber(
+                        accountNumber.trim(), leadId);
 
-        return response;
+        if (account == null || account.isNull()) {
+            return Response.status(Response.Status.NOT_FOUND)
+                    .entity(Map.of(
+                            "success", false,
+                            "message", "Account number does not exist."
+                    ))
+                    .build();
+        }
 
-    } catch (NotFoundException | BadRequestException e) {
-        throw e;
+        return Response.ok(account).build();
+
+    } catch (jakarta.ws.rs.WebApplicationException e) {
+
+        // Preserve the original HTTP status and response body from DA.
+        var daResponse = e.getResponse();
+
+        String responseBody = daResponse.hasEntity()
+                ? daResponse.readEntity(String.class)
+                : "{\"success\":false,\"message\":\"Account lookup failed.\"}";
+
+        return Response.status(daResponse.getStatus())
+                .entity(responseBody)
+                .type(MediaType.APPLICATION_JSON)
+                .build();
 
     } catch (Exception e) {
+
         logger.error("Account lookup failed", e);
-        throw new InternalServerErrorException(
-                "Unable to retrieve account details");
+
+        return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                .entity(Map.of(
+                        "success", false,
+                        "message", "Unable to retrieve account details."
+                ))
+                .build();
     }
 }
 

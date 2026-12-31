@@ -75,7 +75,6 @@ public class customerInfoRequestDTO {
 
     private Long STATUS_ID;
 
-    private Long ASSIGN_STATUS_ID;
 
     private String CNIC;
 
@@ -337,15 +336,6 @@ public class customerInfoRequestDTO {
     public void setSTATUS_ID(Long sTATUS_ID) {
         STATUS_ID = sTATUS_ID;
     }
-
-    public Long getASSIGN_STATUS_ID() {
-        return ASSIGN_STATUS_ID;
-    }
-
-    public void setASSIGN_STATUS_ID(Long aSSIGN_STATUS_ID) {
-        ASSIGN_STATUS_ID = aSSIGN_STATUS_ID;
-    }
-
     public Integer getIS_SUBMITTED() {
         return IS_SUBMITTED;
     }

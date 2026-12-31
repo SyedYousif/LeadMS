@@ -43,24 +43,27 @@ function handleAccountNumberInput(value) {
     accountTitle: ""
   });
 }
-
 // Look up the account when the user leaves the account number field.
 async function handleAccountLookup() {
   const accountNumber = props.modelValue.accountNumber?.trim();
 
   lookupError.value = "";
 
+  update("accountTitle", "");
+
   if (!accountNumber) {
-    update("accountTitle", "");
     return;
   }
 
   lookupLoading.value = true;
 
   try {
-    const account = await props.lookupAccount(accountNumber);
+    const account = await props.lookupAccount(
+      accountNumber,
+      props.modelValue.leadId
+    );
 
-    // Prevent an old lookup response from populating a changed account number.
+    // Ignore outdated lookup responses.
     if (
       props.modelValue.accountNumber?.trim() !== accountNumber
     ) {
@@ -69,15 +72,18 @@ async function handleAccountLookup() {
 
     update("accountTitle", account.ACCOUNT_TITLE || "");
 
-  } catch (error) {
-    update("accountTitle", "");
+ } catch (error) {
+  update("accountTitle", "");
 
-    lookupError.value =
-      error.message || "Unable to find this account.";
+  lookupError.value =
+    error.response?.data?.message ||
+    error.response?.data?.error ||
+    error.message ||
+    "Unable to verify account.";
 
-  } finally {
-    lookupLoading.value = false;
-  }
+} finally {
+  lookupLoading.value = false;
+}
 }
 </script>
 
@@ -87,29 +93,27 @@ async function handleAccountLookup() {
     <h2>Existing Customer</h2>
 
     <div class="form-grid">
-     <div class="field">
+   <div class="field">
   <label>Account Number <span>*</span></label>
 
   <input
     :value="modelValue.accountNumber"
-    :class="{ 'input-invalid': validationErrors.accountNumber || lookupError }"
+    :class="{ 'input-invalid': validationErrors.accountNumber }"
     placeholder="Enter Account Number"
     @input="handleAccountNumberInput($event.target.value)"
-  @blur="markTouched('accountNumber'); handleAccountLookup()"
+    @blur="markTouched('accountNumber'); handleAccountLookup()"
   />
 
-  <small v-if="lookupLoading">
-    Looking up account...
-  </small>
-
-  <small v-if="lookupError" class="lookup-error">
-    {{ lookupError }}
-  </small>
-   <small
+  <!-- Only required/format validation belongs here -->
+  <small
     v-if="validationErrors.accountNumber"
     class="validation-error"
   >
     {{ validationErrors.accountNumber }}
+  </small>
+
+  <small v-if="lookupLoading">
+    Looking up account...
   </small>
 </div>
 
@@ -118,9 +122,18 @@ async function handleAccountLookup() {
 
   <input
     :value="modelValue.accountTitle"
+    :class="{ 'input-invalid': !!lookupError }"
     placeholder="Account title will populate automatically"
     readonly
   />
+
+  <!-- Duplicate/account lookup errors belong here -->
+  <small
+    v-if="lookupError"
+    class="validation-error"
+  >
+    {{ lookupError }}
+  </small>
 </div>
 
      <div class="field full">
@@ -306,7 +319,7 @@ h2:not(:first-child) {
 .field input:focus,
 .field select:focus {
   outline: none;
-  border-color: #477eae;
+  border-color: #2E8B57;
 }
 
 .field input[readonly] {
