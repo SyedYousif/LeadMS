@@ -37,6 +37,7 @@
   :lookup-account="lookupAccount"
   :validation-errors="validationErrors"
   :mark-touched="markTouched"
+  :branch-code="branchCodePrefix"
   @field-blur="markTouched"
   @update:model-value="updateForm"
 />
@@ -313,7 +314,21 @@ emits: [
   sessionStorage.getItem("currentUser") || "null"
 );
 
-const selectedBranch = ref(currentUser?.branchCode || "");
+const selectedBranch = ref(
+  String(
+    currentUser?.branchCode ||
+    currentUser?.BRANCH_CODE ||
+    ""
+  ).trim()
+);
+
+const branchCodePrefix = computed(() =>
+  selectedBranch.value.replace(/\D/g, "").slice(0, 4)
+);
+
+console.log("Authenticated User:", currentUser);
+console.log("Selected Branch:", selectedBranch.value);
+console.log("Branch Code Prefix:", branchCodePrefix.value);
     const message = ref("");
     const messageType = ref("");
     const form = reactive(getInitialForm());
@@ -340,11 +355,31 @@ const selectedBranch = ref(currentUser?.branchCode || "");
   }
 
   // Account Number - mandatory for existing customers
-  if (isExistingCustomer.value && !form.accountNumber?.trim()) {
+if (isExistingCustomer.value) {
+
+  const accountNumber = String(form.accountNumber || "").trim();
+
+  if (!accountNumber) {
+
     if (showRequiredError("accountNumber")) {
-      errors.accountNumber = "Account number is mandatory and cannot be left empty.";
+      errors.accountNumber =
+        "Account number is mandatory.";
     }
+
+  } else if (!/^\d{17}$/.test(accountNumber)) {
+
+    errors.accountNumber =
+      "Account number must contain exactly 17 digits.";
+
+  } else if (
+    branchCodePrefix.value.length !== 4 ||
+    !accountNumber.startsWith(branchCodePrefix.value)
+  ) {
+
+    errors.accountNumber =
+      `Account number must start with branch code ${branchCodePrefix.value}.`;
   }
+}
 
   // Optional fields: validate format only when filled
   if (form.cnic && !/^\d{13}$/.test(String(form.cnic).trim())) {
@@ -572,6 +607,7 @@ function selectCustomerRecord(record) {
       config,
       leadSource,
       selectedBranch,
+      branchCodePrefix,
       message,
       messageType,
       form,

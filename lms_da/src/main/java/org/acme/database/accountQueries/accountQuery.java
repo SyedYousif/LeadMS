@@ -10,9 +10,9 @@ public class accountQuery {
         Map<String, String> queryMapObj = new HashMap<>();
 
         String query =
-                "SELECT ID, ACCOUNT_NUMBER, ACCOUNT_TITLE " +
-                "FROM LMS.ACCOUNTS " +
-                "WHERE ACCOUNT_NUMBER = ?";
+    "SELECT ID, ACCOUNT_NUMBER, ACCOUNT_TITLE " +
+    "FROM LMS.ACCOUNTS " +
+    "WHERE TRIM(ACCOUNT_NUMBER) = ?";
 
         queryMapObj.put("queryString", query);
         queryMapObj.put("errorMessage", "Account not found");

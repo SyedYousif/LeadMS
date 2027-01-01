@@ -19,6 +19,10 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue'])
 
+function sanitizeName(value) {
+  return value.replace(/[^\p{L}\p{M} .'-]/gu, "").slice(0, 100);
+}
+
 function update(field, value) {
   emit('update:modelValue', {
     ...props.modelValue,
@@ -36,12 +40,16 @@ function update(field, value) {
       <div class="field full">
         <label>Customer Name <span>*</span></label>
         <input
-          :value="modelValue.customerName"
-          :class="{ 'input-invalid': validationErrors.customerName }"
-          placeholder="Enter Customer Name"
-          @input="update('customerName', $event.target.value)"
+  :value="modelValue.customerName"
+  type="text"
+  maxlength="100"
+  pattern="[A-Za-z\s'-]+"
+  autocomplete="name"
+  :class="{ 'input-invalid': validationErrors.customerName }"
+  placeholder="Enter Customer Name"
+  @input="update('customerName', sanitizeName($event.target.value))"
   @blur="markTouched('customerName')"
-        />
+/>
       </div>
         <small v-if="validationErrors.customerName" class="validation-error">
     {{ validationErrors.customerName }}
@@ -55,12 +63,20 @@ function update(field, value) {
       <div class="field">
         <label>Contact Number <span>*</span></label>
         <input
-          :value="modelValue.contactNumber"
-          :class="{ 'input-invalid': validationErrors.contactNumber }"
-          placeholder="Ref:- 03XXXXXXXXX"
-          @input="update('contactNumber', $event.target.value)"
-          @blur="markTouched('contactNumber')"
-        />
+  :value="modelValue.contactNumber"
+  type="text"
+  inputmode="numeric"
+  pattern="[0-9]*"
+  maxlength="11"
+  autocomplete="tel"
+  placeholder="03XXXXXXXXX"
+  :class="{ 'input-invalid': validationErrors.contactNumber }"
+  @input="update(
+    'contactNumber',
+    $event.target.value.replace(/[^0-9]/g, '').slice(0, 11)
+  )"
+  @blur="markTouched('contactNumber')"
+/>
          <small v-if="validationErrors.contactNumber" class="validation-error">
     {{ validationErrors.contactNumber }}
   </small>
@@ -69,12 +85,19 @@ function update(field, value) {
       <div class="field">
   <label>CNIC</label>
   <input
-    :value="modelValue.cnic"
-    :class="{ 'input-invalid': validationErrors.cnic }"
-    placeholder="Ref:- XXXXXXXXXXXXX"
-    maxlength="15"
-    @input="update('cnic', $event.target.value)"
-  />
+  :value="modelValue.cnic"
+  type="text"
+  inputmode="numeric"
+  pattern="[0-9]*"
+  maxlength="13"
+  placeholder="13-digit CNIC"
+  :class="{ 'input-invalid': validationErrors.cnic }"
+  @input="update(
+    'cnic',
+    $event.target.value.replace(/[^0-9]/g, '').slice(0, 13)
+  )"
+  @blur="markTouched('cnic')"
+/>
     <small v-if="validationErrors.cnic" class="validation-error">
     {{ validationErrors.cnic }}
   </small>

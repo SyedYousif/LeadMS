@@ -1,12 +1,16 @@
 
 <script setup>
-import { ref } from "vue";
+import { ref, computed } from "vue";
 
 const props = defineProps({
   modelValue: {
     type: Object,
     required: true
   },
+  branchCode: {
+  type: String,
+  default: ""
+},
   lookupAccount: {
     type: Function,
     required: true
@@ -33,25 +37,85 @@ function update(field, value) {
   });
 }
 
+function sanitizeName(value) {
+  return value.replace(/[^\p{L}\p{M} .'-]/gu, "").slice(0, 100);
+}
+
 // Clear the previous title whenever the account number changes.
 function handleAccountNumberInput(value) {
+  const prefix = String(props.branchCode || "")
+    .replace(/\D/g, "")
+    .slice(0, 4);
+
+  if (prefix.length !== 4) {
+    lookupError.value = "Branch code is unavailable.";
+    return;
+  }
+
+  const digits = String(value).replace(/\D/g, "");
+
+  // Support typing the 13 digits or pasting the complete 17-digit number.
+  const suffix = (
+    digits.startsWith(prefix)
+      ? digits.slice(4)
+      : digits
+  ).slice(0, 13);
+
   lookupError.value = "";
 
   emit("update:modelValue", {
     ...props.modelValue,
-    accountNumber: value,
+    accountNumber: prefix + suffix,
     accountTitle: ""
   });
 }
+
+const accountNumberSuffix = computed(() => {
+  const prefix = String(props.branchCode || "")
+    .replace(/\D/g, "")
+    .slice(0, 4);
+
+  const fullNumber = String(
+    props.modelValue.accountNumber || ""
+  );
+
+  if (!prefix || !fullNumber) {
+    return "";
+  }
+
+  return fullNumber.startsWith(prefix)
+    ? fullNumber.slice(4)
+    : "";
+});
 // Look up the account when the user leaves the account number field.
 async function handleAccountLookup() {
-  const accountNumber = props.modelValue.accountNumber?.trim();
+  const accountNumber = String(
+    props.modelValue.accountNumber || ""
+  ).trim();
+
+  const prefix = String(props.branchCode || "")
+    .replace(/\D/g, "")
+    .slice(0, 4);
 
   lookupError.value = "";
-
   update("accountTitle", "");
 
   if (!accountNumber) {
+    return;
+  }
+
+  if (prefix.length !== 4) {
+    lookupError.value = "Branch code is unavailable.";
+    return;
+  }
+
+  if (!/^\d{17}$/.test(accountNumber)) {
+    return;
+  }
+
+  if (!accountNumber.startsWith(prefix)) {
+    lookupError.value =
+      `Account number must start with branch code ${prefix}.`;
     return;
   }
 
@@ -63,27 +127,31 @@ async function handleAccountLookup() {
       props.modelValue.leadId
     );
 
-    // Ignore outdated lookup responses.
+    // Ignore the response if the user has changed the account number.
     if (
-      props.modelValue.accountNumber?.trim() !== accountNumber
+      String(props.modelValue.accountNumber || "").trim() !==
+      accountNumber
     ) {
       return;
     }
 
+    if (!account) {
+      throw new Error("Account number does not exist.");
+    }
+
     update("accountTitle", account.ACCOUNT_TITLE || "");
 
- } catch (error) {
-  update("accountTitle", "");
+  } catch (error) {
+    update("accountTitle", "");
 
-  lookupError.value =
-    error.response?.data?.message ||
-    error.response?.data?.error ||
-    error.message ||
-    "Unable to verify account.";
+    lookupError.value =
+      error.response?.data?.message ||
+      error.message ||
+      "Unable to verify account.";
 
-} finally {
-  lookupLoading.value = false;
-}
+  } finally {
+    lookupLoading.value = false;
+  }
 }
 </script>
 
@@ -96,15 +164,27 @@ async function handleAccountLookup() {
    <div class="field">
   <label>Account Number <span>*</span></label>
 
-  <input
-    :value="modelValue.accountNumber"
-    :class="{ 'input-invalid': validationErrors.accountNumber }"
-    placeholder="Enter Account Number"
-    @input="handleAccountNumberInput($event.target.value)"
-    @blur="markTouched('accountNumber'); handleAccountLookup()"
-  />
+  <div class="account-number-wrapper">
+    <span class="account-prefix">
+  {{ props.branchCode || "----" }}
+</span>
 
-  <!-- Only required/format validation belongs here -->
+    <input
+      :value="accountNumberSuffix"
+      type="text"
+      inputmode="numeric"
+      maxlength="17"
+      autocomplete="off"
+      placeholder="Enter remaining 13 digits"
+      :class="{ 'input-invalid': validationErrors.accountNumber }"
+      @input="handleAccountNumberInput($event.target.value)"
+      @blur="
+        markTouched('accountNumber');
+        handleAccountLookup()
+      "
+    />
+  </div>
+
   <small
     v-if="validationErrors.accountNumber"
     class="validation-error"
@@ -141,9 +221,13 @@ async function handleAccountLookup() {
 
  <input
   :value="modelValue.customerName"
+  type="text"
+  maxlength="100"
+  autocomplete="name"
+  pattern="[A-Za-z\s'-]+"
   :class="{ 'input-invalid': validationErrors.customerName }"
   placeholder="Enter Customer Name"
-  @input="update('customerName', $event.target.value)"
+  @input="update('customerName', sanitizeName($event.target.value))"
   @blur="markTouched('customerName')"
 />
 
@@ -159,12 +243,20 @@ async function handleAccountLookup() {
       <div class="field">
         <label>Contact Number <span>*</span></label>
         <input
-          :value="modelValue.contactNumber"
-          :class="{ 'input-invalid': validationErrors.contactNumber }"
-          placeholder="Ref:- 03XXXXXXXXX"
-          @input="update('contactNumber', $event.target.value)"
-          @blur="markTouched('contactNumber')"
-        />
+  :value="modelValue.contactNumber"
+  type="text"
+  inputmode="numeric"
+  pattern="[0-9]*"
+  maxlength="11"
+  autocomplete="tel"
+  placeholder="03XXXXXXXXX"
+  :class="{ 'input-invalid': validationErrors.contactNumber }"
+  @input="update(
+    'contactNumber',
+    $event.target.value.replace(/[^0-9]/g, '').slice(0, 11)
+  )"
+  @blur="markTouched('contactNumber')"
+/>
          <small v-if="validationErrors.contactNumber" class="validation-error">
     {{ validationErrors.contactNumber }}
   </small>
@@ -173,12 +265,19 @@ async function handleAccountLookup() {
       <div class="field">
   <label>CNIC</label>
   <input
-    :value="modelValue.cnic"
-    :class="{ 'input-invalid': validationErrors.cnic }"
-    placeholder="Ref:- XXXXXXXXXXXXX"
-    maxlength="15"
-    @input="update('cnic', $event.target.value)"
-  />
+  :value="modelValue.cnic"
+  type="text"
+  inputmode="numeric"
+  pattern="[0-9]*"
+  maxlength="13"
+  placeholder="13-digit CNIC"
+  :class="{ 'input-invalid': validationErrors.cnic }"
+  @input="update(
+    'cnic',
+    $event.target.value.replace(/[^0-9]/g, '').slice(0, 13)
+  )"
+  @blur="markTouched('cnic')"
+/>
     <small v-if="validationErrors.cnic" class="validation-error">
     {{ validationErrors.cnic }}
   </small>
@@ -381,6 +480,33 @@ h2:not(:first-child) {
   font-family: inherit;
   font-size: 13px;
   resize: vertical;
+}
+
+.account-number-wrapper {
+  display: flex;
+  width: 100%;
+  align-items: stretch;
+}
+
+.account-prefix {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 65px;
+  padding: 0 14px;
+  background: #E8F5EE;
+  color: #006B3F;
+  border: 1px solid #00843D;
+  border-right: none;
+  border-radius: 6px 0 0 6px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.account-number-wrapper input {
+  flex: 1;
+  min-width: 0;
+  border-radius: 0 6px 6px 0;
 }
 
 </style>

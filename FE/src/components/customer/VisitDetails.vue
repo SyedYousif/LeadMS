@@ -13,6 +13,14 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue']);
 
+function sanitizeName(value) {
+  return value.replace(/[^\p{L}\p{M} .'-]/gu, "").slice(0, 100);
+}
+
+function sanitizeDigits(value, maxLength) {
+  return value.replace(/\D/g, "").slice(0, maxLength);
+}
+
 function update(field, value) {
   emit('update:modelValue', {
     ...props.modelValue,
@@ -244,12 +252,13 @@ function updateLov(field, event) {
       <div class="field">
         <label>Referral Name</label>
         <input
-          type="text"
-          :value="modelValue.referralName"
-          :class="{ 'input-invalid': validationErrors.referralName }"
-          placeholder="Enter Referral Name"
-          @input="update('referralName', $event.target.value)"
-        />
+  type="text"
+  maxlength="100"
+  :value="modelValue.referralName"
+  :class="{ 'input-invalid': validationErrors.referralName }"
+  placeholder="Enter Referral Name"
+  @input="update('referralName', sanitizeName($event.target.value))"
+/>
 
   <small v-if="validationErrors.referralName" class="validation-error">
     {{ validationErrors.referralName }}
@@ -259,11 +268,14 @@ function updateLov(field, event) {
       <div class="field">
         <label>Referral Number</label>
         <input
-          :value="modelValue.referralNumber"
-          :class="{ 'input-invalid': validationErrors.referralNumber }"
-          placeholder="Enter Referral Number"
-          @input="update('referralNumber', $event.target.value)"
-        />
+  type="text"
+  inputmode="numeric"
+  maxlength="11"
+  :value="modelValue.referralNumber"
+  :class="{ 'input-invalid': validationErrors.referralNumber }"
+  placeholder="Enter Referral Number"
+  @input="update('referralNumber', sanitizeDigits($event.target.value, 11))"
+/>
 
   <small v-if="validationErrors.referralNumber" class="validation-error">
     {{ validationErrors.referralNumber }}
